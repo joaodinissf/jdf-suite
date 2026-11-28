@@ -328,6 +328,10 @@ const popupWrapper = `
 (function() {
   ${popupJs}
 
+  // The popup's window, as its snapshot would have read it (window 1 unless
+  // a test says otherwise).
+  global.setPopupWindowId = (id) => { popupWindowId = id; };
+
   // Expose functions to global scope
   if (typeof lexHost !== 'undefined') global.lexHost = lexHost;
   if (typeof getRespectGroups !== 'undefined') global.getRespectGroups = getRespectGroups;
@@ -533,4 +537,5 @@ beforeEach(() => {
   messageListeners.length = 0;
   messageListeners.push(...baseListeners);
   for (const k of Object.keys(sessionStore)) delete sessionStore[k];
+  global.setPopupWindowId(1);
 });

@@ -273,7 +273,7 @@ describe('Compact / Expand handlers', () => {
   test('Compact reports unsupported without touching tabs on older Chrome', async () => {
     chrome.tabs.query.mockResolvedValue([tab(0), tab(1)]);
     const sendResponse = vi.fn();
-    await handleCompactWindow(sendResponse);
+    await handleCompactWindow(1, sendResponse);
     expect(sendResponse).toHaveBeenCalledWith({ success: false, error: 'unsupported' });
   });
 
@@ -281,8 +281,8 @@ describe('Compact / Expand handlers', () => {
     withSplitApi();
     chrome.tabs.query.mockResolvedValue([tab(0), tab(1), tab(2), tab(3), tab(4)]);
     const sendResponse = vi.fn();
-    await handleCompactWindow(sendResponse);
-    expect(chrome.tabs.query).toHaveBeenCalledWith({ currentWindow: true });
+    await handleCompactWindow(1, sendResponse);
+    expect(chrome.tabs.query).toHaveBeenCalledWith({ windowId: 1 });
     expect(chrome.tabs.createSplit.mock.calls).toEqual([[[0, 1]], [[2, 3]]]);
     expect(sendResponse).toHaveBeenCalledWith({ success: true, paired: 2, failed: 0 });
   });
@@ -294,7 +294,7 @@ describe('Compact / Expand handlers', () => {
       .mockResolvedValueOnce(2);
     chrome.tabs.query.mockResolvedValue([tab(0), tab(1), tab(2), tab(3)]);
     const sendResponse = vi.fn();
-    await handleCompactWindow(sendResponse);
+    await handleCompactWindow(1, sendResponse);
     expect(chrome.tabs.createSplit).toHaveBeenCalledTimes(2);
     expect(sendResponse).toHaveBeenCalledWith({ success: true, paired: 1, failed: 1 });
   });
@@ -307,14 +307,14 @@ describe('Compact / Expand handlers', () => {
       tab(3, { splitViewId: 8 }), tab(4, { splitViewId: 8 }),
     ]);
     const sendResponse = vi.fn();
-    await handleExpandWindow(sendResponse);
+    await handleExpandWindow(1, sendResponse);
     expect(chrome.tabs.unsplit.mock.calls).toEqual([[5], [8]]);
     expect(sendResponse).toHaveBeenCalledWith({ success: true, unsplit: 2, failed: 0 });
   });
 
   test('Expand reports unsupported on older Chrome', async () => {
     const sendResponse = vi.fn();
-    await handleExpandWindow(sendResponse);
+    await handleExpandWindow(1, sendResponse);
     expect(sendResponse).toHaveBeenCalledWith({ success: false, error: 'unsupported' });
   });
 });
@@ -498,7 +498,7 @@ describe('Huddle up', () => {
     const strip = fakeStrip([{ url: 'https://b.test/', groupId: 10 }, { url: 'https://a.test/' }]);
     useStrip(strip);
     const sendResponse = vi.fn();
-    await withTimers(handleHuddleUpWindow(false, sendResponse));
+    await withTimers(handleHuddleUpWindow(1, false, sendResponse));
     // Sort's batch move: one move of every unpinned tab.
     expect(strip.log.filter(([kind]) => kind === 'move')).toEqual([['move', [2, 1], 0]]);
     expect(sendResponse).toHaveBeenCalledWith(expect.objectContaining({ success: true }));
@@ -509,7 +509,7 @@ describe('Huddle up', () => {
     useStrip(strip);
     delete chrome.tabs.createSplit;
     const sendResponse = vi.fn();
-    await handleHuddleUpWindow(true, sendResponse);
+    await handleHuddleUpWindow(1, true, sendResponse);
     expect(sendResponse).toHaveBeenCalledWith({ success: false, error: 'unsupported' });
     expect(strip.log).toEqual([]);
   });

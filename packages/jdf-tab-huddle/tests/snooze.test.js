@@ -222,7 +222,7 @@ describe('Tab Snoozing', () => {
       // Future wakeAt so the past-time clamp passes it through unchanged.
       const wakeAt = Date.now() + 3600000;
       const sendResponse = vi.fn();
-      await handleSnoozeTab({ wakeAt, preset: 'tomorrow' }, sendResponse);
+      await handleSnoozeTab({ windowId: 1, wakeAt, preset: 'tomorrow' }, sendResponse);
 
       const res = sendResponse.mock.calls[0][0];
       expect(res.success).toBe(true);
@@ -250,7 +250,7 @@ describe('Tab Snoozing', () => {
       chrome.tabs.get.mockImplementation((id) => Promise.resolve({ id }));
 
       const sendResponse = vi.fn();
-      await handleSnoozeTab({ wakeAt: Date.now() + 3600000, preset: 'tomorrow' }, sendResponse);
+      await handleSnoozeTab({ windowId: 1, wakeAt: Date.now() + 3600000, preset: 'tomorrow' }, sendResponse);
 
       expect(sendResponse).toHaveBeenCalledWith({ success: false, error: 'Tabs cannot be edited right now' });
       expect(store.snoozedItems).toEqual([]);
@@ -280,7 +280,7 @@ describe('Tab Snoozing', () => {
       );
 
       const sendResponse = vi.fn();
-      await handleSnoozeSelected({ wakeAt: Date.now() + 3600000, preset: 'tomorrow' }, sendResponse);
+      await handleSnoozeSelected({ windowId: 1, wakeAt: Date.now() + 3600000, preset: 'tomorrow' }, sendResponse);
 
       expect(sendResponse).toHaveBeenCalledWith({
         success: false,
@@ -305,7 +305,7 @@ describe('Tab Snoozing', () => {
         { id: 10, url: 'chrome://settings/', title: 'Settings', pinned: false, index: 0, windowId: 1 },
       ]);
       const sendResponse = vi.fn();
-      await handleSnoozeTab({ wakeAt: at(4, 9), preset: 'tomorrow' }, sendResponse);
+      await handleSnoozeTab({ windowId: 1, wakeAt: at(4, 9), preset: 'tomorrow' }, sendResponse);
 
       const res = sendResponse.mock.calls[0][0];
       expect(res.success).toBe(false);
@@ -325,7 +325,7 @@ describe('Tab Snoozing', () => {
       chrome.tabs.remove.mockResolvedValue(undefined);
 
       const sendResponse = vi.fn();
-      await handleSnoozeTab({ wakeAt: at(4, 9), preset: 'tomorrow' }, sendResponse);
+      await handleSnoozeTab({ windowId: 1, wakeAt: at(4, 9), preset: 'tomorrow' }, sendResponse);
 
       expect(chrome.tabs.create).toHaveBeenCalledWith(
         expect.objectContaining({ url: 'chrome://newtab/', active: true })
@@ -355,7 +355,7 @@ describe('Tab Snoozing', () => {
         const wakeAt = NOW + 3600000;
 
         const sendResponse = vi.fn();
-        await handleSnoozeTab({ wakeAt, preset: 'custom' }, sendResponse);
+        await handleSnoozeTab({ windowId: 1, wakeAt, preset: 'custom' }, sendResponse);
 
         const res = sendResponse.mock.calls[0][0];
         expect(res.success).toBe(true);
@@ -379,7 +379,7 @@ describe('Tab Snoozing', () => {
           { id: 10, url: 'https://example.com/a', title: 'A', pinned: false, index: 0, windowId: 1 },
         ]);
         const sendResponse = vi.fn();
-        await handleSnoozeTab({ wakeAt, preset: 'custom' }, sendResponse);
+        await handleSnoozeTab({ windowId: 1, wakeAt, preset: 'custom' }, sendResponse);
         expect(sendResponse).toHaveBeenCalledWith({ success: false, error: 'Wake time is in the past' });
         expect(chrome.tabs.remove).not.toHaveBeenCalled();
         expect(chrome.alarms.create).not.toHaveBeenCalled();
@@ -390,7 +390,7 @@ describe('Tab Snoozing', () => {
     test('custom time in the past is rejected', async () => {
       useMemoryStore();
       const sendResponse = vi.fn();
-      await handleSnoozeTab({ wakeAt: Date.now() - 100000, preset: 'custom' }, sendResponse);
+      await handleSnoozeTab({ windowId: 1, wakeAt: Date.now() - 100000, preset: 'custom' }, sendResponse);
       expect(sendResponse).toHaveBeenCalledWith({ success: false, error: 'Wake time is in the past' });
       expect(chrome.tabs.remove).not.toHaveBeenCalled();
     });
@@ -401,7 +401,7 @@ describe('Tab Snoozing', () => {
         { id: 10, url: 'https://example.com/a', title: 'A', pinned: false, index: 0, windowId: 1, incognito: true },
       ]);
       const sendResponse = vi.fn();
-      await handleSnoozeTab({ wakeAt: at(4, 9), preset: 'tomorrow' }, sendResponse);
+      await handleSnoozeTab({ windowId: 1, wakeAt: at(4, 9), preset: 'tomorrow' }, sendResponse);
 
       expect(sendResponse).toHaveBeenCalledWith({ success: false, error: "Incognito tabs can't be snoozed" });
       expect(chrome.tabs.remove).not.toHaveBeenCalled();
@@ -421,7 +421,7 @@ describe('Tab Snoozing', () => {
       chrome.tabs.remove.mockResolvedValue(undefined);
 
       const sendResponse = vi.fn();
-      await handleSnoozeSelected({ wakeAt: at(4, 9), preset: 'tomorrow' }, sendResponse);
+      await handleSnoozeSelected({ windowId: 1, wakeAt: at(4, 9), preset: 'tomorrow' }, sendResponse);
 
       const res = sendResponse.mock.calls[0][0];
       expect(res.success).toBe(true);
@@ -438,7 +438,7 @@ describe('Tab Snoozing', () => {
         { id: 11, url: 'https://example.com/b', title: 'B', pinned: false, index: 1, windowId: 1, incognito: true },
       ]);
       const sendResponse = vi.fn();
-      await handleSnoozeSelected({ wakeAt: at(4, 9), preset: 'tomorrow' }, sendResponse);
+      await handleSnoozeSelected({ windowId: 1, wakeAt: at(4, 9), preset: 'tomorrow' }, sendResponse);
 
       expect(sendResponse).toHaveBeenCalledWith({ success: false, error: 'Nothing here can be snoozed' });
       expect(chrome.tabs.remove).not.toHaveBeenCalled();
@@ -452,7 +452,7 @@ describe('Tab Snoozing', () => {
         { id: 10, url: 'https://example.com/a', title: 'A', groupId: -1, index: 0, windowId: 1 },
       ]);
       const sendResponse = vi.fn();
-      await handleSnoozeGroup({ wakeAt: at(4, 9), preset: 'tomorrow' }, sendResponse);
+      await handleSnoozeGroup({ windowId: 1, wakeAt: at(4, 9), preset: 'tomorrow' }, sendResponse);
       expect(sendResponse).toHaveBeenCalledWith({ success: false, error: 'Active tab is not in a group' });
       expect(chrome.tabs.remove).not.toHaveBeenCalled();
     });
@@ -1065,7 +1065,7 @@ describe('Tab Snoozing', () => {
       chrome.windows.getAll.mockResolvedValue([{ id: 1 }, { id: 2 }]);
       chrome.tabs.remove.mockResolvedValue(undefined);
       const sendResponse = vi.fn();
-      await handleSnoozeWindow({ wakeAt: Date.now() + 3600000, preset: 'tomorrow' }, sendResponse);
+      await handleSnoozeWindow({ windowId: 1, wakeAt: Date.now() + 3600000, preset: 'tomorrow' }, sendResponse);
       return { store, res: sendResponse.mock.calls[0][0] };
     }
 
@@ -1076,7 +1076,7 @@ describe('Tab Snoozing', () => {
     test('snoozing stores each group once and each tab\'s place in it', async () => {
       const { store, res } = await snoozeGroupedWindow();
       expect(res.success).toBe(true);
-      expect(chrome.tabs.query).toHaveBeenCalledWith({ currentWindow: true });
+      expect(chrome.tabs.query).toHaveBeenCalledWith({ windowId: 1 });
       const [record] = store.snoozedItems;
       expect(record.type).toBe('window');
       expect(record.windowId).toBe(1);
@@ -1099,7 +1099,7 @@ describe('Tab Snoozing', () => {
       chrome.tabs.query.mockResolvedValue(WINDOW_TABS.slice(1, 3).map((t) => ({ ...t, highlighted: true })));
       chrome.windows.getAll.mockResolvedValue([{ id: 1 }, { id: 2 }]);
       chrome.tabs.remove.mockResolvedValue(undefined);
-      await handleSnoozeSelected({ wakeAt: Date.now() + 3600000, preset: 'tomorrow' }, vi.fn());
+      await handleSnoozeSelected({ windowId: 1, wakeAt: Date.now() + 3600000, preset: 'tomorrow' }, vi.fn());
       const [record] = store.snoozedItems;
       expect(record.type).toBe('tabs');
       expect(record.groups).toBeUndefined();
@@ -1143,7 +1143,7 @@ describe('Tab Snoozing', () => {
       chrome.tabs.query.mockResolvedValue(WINDOW_TABS.map((t) => ({ ...t, groupId: -1 })));
       chrome.windows.getAll.mockResolvedValue([{ id: 1 }, { id: 2 }]);
       chrome.tabs.remove.mockResolvedValue(undefined);
-      await handleSnoozeWindow({ wakeAt: Date.now() + 3600000, preset: 'tomorrow' }, vi.fn());
+      await handleSnoozeWindow({ windowId: 1, wakeAt: Date.now() + 3600000, preset: 'tomorrow' }, vi.fn());
       const [record] = store.snoozedItems;
       expect(record.groups).toBeUndefined();
       expect(record.tabs.some((t) => 'groupIndex' in t)).toBe(false);
@@ -1489,7 +1489,7 @@ describe('Tab Snoozing', () => {
       const store = readFails(useMemoryStore({ snoozedItems: [earlier] }));
       chrome.tabs.query.mockResolvedValue([tab]);
       const sendResponse = vi.fn();
-      await handleSnoozeTab({ wakeAt: Date.now() + 3600000, preset: 'tomorrow' }, sendResponse);
+      await handleSnoozeTab({ windowId: 1, wakeAt: Date.now() + 3600000, preset: 'tomorrow' }, sendResponse);
       expect(sendResponse).toHaveBeenCalledWith({ success: false, error: 'IO error: storage read failed' });
       expect(chrome.storage.local.set).not.toHaveBeenCalled();
       expect(chrome.tabs.remove).not.toHaveBeenCalled();
@@ -1502,7 +1502,7 @@ describe('Tab Snoozing', () => {
       chrome.tabs.remove.mockResolvedValue(undefined);
       chrome.windows.getAll.mockResolvedValue([{ id: 1 }, { id: 2 }]);
       const sendResponse = vi.fn();
-      await handleSnoozeTab({ wakeAt: Date.now() + 3600000, preset: 'tomorrow' }, sendResponse);
+      await handleSnoozeTab({ windowId: 1, wakeAt: Date.now() + 3600000, preset: 'tomorrow' }, sendResponse);
       expect(sendResponse.mock.calls[0][0].success).toBe(true);
       const backups = Object.keys(store).filter((k) => k.startsWith('snoozedItemsCorrupt:'));
       expect(backups).toHaveLength(1);
@@ -1548,7 +1548,7 @@ describe('Tab Snoozing', () => {
       chrome.storage.local.get
         .mockImplementationOnce((keys) => Promise.resolve({ snoozedItems: structuredClone(store.snoozedItems), keys }))
         .mockImplementationOnce(() => Promise.reject(new Error('IO error: storage read failed')));
-      await handleSnoozeSelected({ wakeAt: Date.now() + 3600000, preset: 'tomorrow' }, sendResponse);
+      await handleSnoozeSelected({ windowId: 1, wakeAt: Date.now() + 3600000, preset: 'tomorrow' }, sendResponse);
       expect(sendResponse.mock.calls[0][0].success).toBe(false);
       expect(store.snoozedItems.map((r) => r.id)).toContain('kept');
       expect(store.snoozedItems).toHaveLength(2);
