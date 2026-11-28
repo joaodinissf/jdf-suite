@@ -359,7 +359,7 @@ describe('sortWindowTabs when a tab closes mid-sort', () => {
     chrome.tabs.move.mockRejectedValue(new Error('Tabs cannot be edited right now.'));
     const sendResponse = vi.fn();
 
-    await handleSortCurrentWindow(false, sendResponse);
+    await handleSortCurrentWindow(1, false, sendResponse);
 
     expect(sendResponse).toHaveBeenCalledWith({
       success: false,
@@ -432,7 +432,7 @@ describe('Results say what actually happened (moves and follow-up sorts)', () =>
     allTabs = [tab(1, 'https://b.test', 1), tab(2, 'https://a.test', 1), tab(3, 'https://a.test', 1)];
     chrome.tabs.move.mockRejectedValue(new Error('Tabs cannot be edited right now.'));
     const sendResponse = vi.fn();
-    await handleRemoveDuplicatesWindow(false, sendResponse);
+    await handleRemoveDuplicatesWindow(1, false, sendResponse);
     expect(sendResponse).toHaveBeenCalledWith({ success: true, removed: 1, sortFailed: true });
   });
 

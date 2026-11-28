@@ -162,13 +162,13 @@ const ROUTES = [
   },
   {
     action: 'sortCurrentWindow', page: 'popup.html', senders: POPUP,
-    message: { action: 'sortCurrentWindow', respectGroups: false },
+    message: { action: 'sortCurrentWindow', respectGroups: false, windowId: 1 },
     reply: { success: true, tabs: 5 },
     effect: () => expect(chrome.tabs.query).toHaveBeenCalledWith({ windowId: 1 }),
   },
   {
     action: 'removeDuplicatesWindow', page: 'popup.html', senders: POPUP,
-    message: { action: 'removeDuplicatesWindow', respectGroups: false },
+    message: { action: 'removeDuplicatesWindow', respectGroups: false, windowId: 1 },
     reply: { success: true, removed: 1 },
     effect: () => expect(chrome.tabs.remove).toHaveBeenCalledWith([13]),
   },
@@ -217,20 +217,20 @@ const ROUTES = [
   },
   {
     action: 'copyTabs', page: 'popup.html', senders: POPUP,
-    message: { action: 'copyTabs', respectGroups: false, scope: 'window' },
+    message: { action: 'copyTabs', respectGroups: false, scope: 'window', windowId: 1 },
     reply: { success: true, tabCount: 5, text: expect.stringContaining('https://b.test/1') },
-    effect: () => expect(chrome.windows.getLastFocused).toHaveBeenCalledWith({ windowTypes: ['normal'] }),
+    effect: () => expect(chrome.windows.getLastFocused).not.toHaveBeenCalled(),
   },
   {
     // No scope copies this window only, never every window's tabs.
     action: 'copyTabs', page: 'popup.html', senders: [popupSender],
-    message: { action: 'copyTabs', respectGroups: false },
+    message: { action: 'copyTabs', respectGroups: false, windowId: 1 },
     reply: { success: true, tabCount: 5 },
     effect: () => expect(chrome.windows.getAll).not.toHaveBeenCalled(),
   },
   {
     action: 'flattenWindow', page: 'popup.html', senders: POPUP,
-    message: { action: 'flattenWindow' },
+    message: { action: 'flattenWindow', windowId: 1 },
     reply: { success: true, ungrouped: 1 },
     effect: () => expect(chrome.tabs.ungroup).toHaveBeenCalledWith([12]),
   },
@@ -239,27 +239,27 @@ const ROUTES = [
     split: true,
     // Neighbours pair only within one group; take b.test out of group 7.
     setup: () => { windows[0].tabs[1].groupId = -1; },
-    message: { action: 'compactWindow' },
+    message: { action: 'compactWindow', windowId: 1 },
     reply: { success: true, paired: 1, failed: 0 },
     effect: () => expect(chrome.tabs.createSplit).toHaveBeenCalledWith([11, 12]),
   },
   {
     action: 'expandWindow', page: 'popup.html', senders: POPUP,
     split: true,
-    message: { action: 'expandWindow' },
+    message: { action: 'expandWindow', windowId: 1 },
     reply: { success: true, unsplit: 1, failed: 0 },
     effect: () => expect(chrome.tabs.unsplit).toHaveBeenCalledWith(8),
   },
   {
     action: 'huddleUpWindow', page: 'popup.html', senders: POPUP,
     split: true,
-    message: { action: 'huddleUpWindow', respectGroups: true },
+    message: { action: 'huddleUpWindow', respectGroups: true, windowId: 1 },
     reply: expect.objectContaining({ success: true }),
     effect: () => expect(chrome.tabs.unsplit).toHaveBeenCalledWith(8),
   },
   {
     action: 'aiGroupTabs', page: 'popup.html', senders: POPUP,
-    message: { action: 'aiGroupTabs', respectGroups: true },
+    message: { action: 'aiGroupTabs', respectGroups: true, windowId: 1 },
     reply: { success: true, action: 'opened' },
     effect: () => expect(chrome.tabs.create).toHaveBeenCalledWith({
       url: 'chrome-extension://test-id/ai-proposal.html?respectGroups=true', active: true, windowId: 1,
@@ -328,26 +328,26 @@ const ROUTES = [
   },
   {
     action: 'snoozeTab', page: 'popup.html', senders: POPUP,
-    message: { action: 'snoozeTab', wakeAt: later, preset: 'tomorrow' },
+    message: { action: 'snoozeTab', wakeAt: later, preset: 'tomorrow', windowId: 1 },
     reply: { success: true, record: { type: 'tab', wakeAt: later } },
     effect: () => {
-      expect(chrome.tabs.query).toHaveBeenCalledWith({ active: true, currentWindow: true });
+      expect(chrome.tabs.query).toHaveBeenCalledWith({ active: true, windowId: 1 });
       expect(chrome.tabs.remove).toHaveBeenCalledWith([11]);
     },
   },
   {
     action: 'snoozeSelected', page: 'popup.html', senders: POPUP,
     setup: () => { windows[0].tabs[2].highlighted = true; },
-    message: { action: 'snoozeSelected', wakeAt: later, preset: 'tomorrow' },
+    message: { action: 'snoozeSelected', wakeAt: later, preset: 'tomorrow', windowId: 1 },
     reply: { success: true, record: { type: 'tabs' } },
     effect: () => {
-      expect(chrome.tabs.query).toHaveBeenCalledWith({ highlighted: true, currentWindow: true });
+      expect(chrome.tabs.query).toHaveBeenCalledWith({ highlighted: true, windowId: 1 });
       expect(chrome.tabs.remove).toHaveBeenCalledWith([11, 13]);
     },
   },
   {
     action: 'snoozeWindow', page: 'popup.html', senders: POPUP,
-    message: { action: 'snoozeWindow', wakeAt: later, preset: 'tomorrow' },
+    message: { action: 'snoozeWindow', wakeAt: later, preset: 'tomorrow', windowId: 1 },
     reply: { success: true, record: { type: 'window', windowId: 1 } },
     effect: () => expect(chrome.tabs.remove).toHaveBeenCalledWith([11, 12, 13, 14, 15]),
   },
@@ -357,9 +357,9 @@ const ROUTES = [
       windows[0].tabs[0].active = false;
       windows[0].tabs[1].active = true;
     },
-    message: { action: 'snoozeGroup', wakeAt: later, preset: 'tomorrow' },
+    message: { action: 'snoozeGroup', wakeAt: later, preset: 'tomorrow', windowId: 1 },
     reply: { success: true, record: { type: 'group', group: { title: 'Seven', color: 'blue' } } },
-    effect: () => expect(chrome.tabs.query).toHaveBeenCalledWith({ groupId: 7, currentWindow: true }),
+    effect: () => expect(chrome.tabs.query).toHaveBeenCalledWith({ groupId: 7, windowId: 1 }),
   },
   ...[popupSender, popupTabSender, napSender].flatMap((sender) => [
     {
@@ -556,9 +556,18 @@ describe('which tabs Deduplicate closes', () => {
     ['removeDuplicatesGlobally', true, [13, 22, 23]],
     ['removeDuplicatesGlobally', false, [13, 16, 22, 23]],
   ])('%s, respectGroups=%s, closes %j', async (action, respectGroups, closed) => {
-    const reply = await dispatch({ action, respectGroups }, popupSender);
+    const reply = await dispatch({ action, respectGroups, windowId: 1 }, popupSender);
     expect(reply).toMatchObject({ success: true, removed: closed.length });
     expect(chrome.tabs.remove.mock.calls).toEqual([[closed]]);
+  });
+
+  // The popup acts on its own window, whatever Chrome calls the current one:
+  // here the popup is in window 2 while Chrome's current window is 1.
+  test('Deduplicate this window from a popup in window 2 closes only window 2\'s repeat', async () => {
+    windows[1].tabs.push(tab(24, 2, 3, 'https://c.test/1'));
+    const reply = await dispatch({ action: 'removeDuplicatesWindow', respectGroups: true, windowId: 2 }, popupSender);
+    expect(reply).toMatchObject({ success: true, removed: 1 });
+    expect(chrome.tabs.remove.mock.calls).toEqual([[[24]]]);
   });
 
   // With "Allow in Incognito" on: a page open in a regular and an incognito
@@ -628,5 +637,37 @@ describe('the routing table is complete', () => {
         expect(`${keyOf(r)}: ${where}`).toBe(`${keyOf(r)}: ${r.page}`);
       }
     }
+  });
+});
+
+// Every popup action on "this window" needs the popup's window: without it
+// the worker refuses rather than pick a window itself (it once picked the
+// wrong one, and Organize with AI opened in another window).
+describe('popup window actions without the popup\'s window', () => {
+  beforeEach(() => {
+    installFakeBrowser();
+    chrome.tabs.createSplit = vi.fn().mockResolvedValue(undefined);
+    chrome.tabs.unsplit = vi.fn().mockResolvedValue(undefined);
+  });
+
+  afterEach(() => {
+    delete chrome.tabs.createSplit;
+    delete chrome.tabs.unsplit;
+  });
+
+  test.each([
+    'sortCurrentWindow', 'removeDuplicatesWindow', 'flattenWindow', 'compactWindow', 'expandWindow',
+    'huddleUpWindow', 'aiGroupTabs', 'snoozeTab', 'snoozeSelected', 'snoozeWindow', 'snoozeGroup',
+  ])('%s is refused and changes nothing', async (action) => {
+    const reply = await dispatch({ action, respectGroups: true, wakeAt: Date.now() + 3600000, preset: 'tomorrow' }, popupSender);
+    expect(reply).toMatchObject({ success: false, error: expect.stringMatching(/didn't say which window/) });
+    for (const fn of [chrome.tabs.remove, chrome.tabs.move, chrome.tabs.create, chrome.tabs.group, chrome.tabs.ungroup, chrome.tabs.createSplit, chrome.tabs.unsplit]) {
+      expect(fn).not.toHaveBeenCalled();
+    }
+  });
+
+  test('Copy this window is refused too', async () => {
+    const reply = await dispatch({ action: 'copyTabs', respectGroups: true, scope: 'window' }, popupSender);
+    expect(reply).toMatchObject({ success: false, error: expect.stringMatching(/didn't say which window/) });
   });
 });
