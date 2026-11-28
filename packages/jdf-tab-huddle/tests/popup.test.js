@@ -151,7 +151,7 @@ describe('Popup Script', () => {
     test('sortAllWindows should send correct message', () => {
       sortAllWindows(true);
       expect(chrome.runtime.sendMessage).toHaveBeenCalledWith(
-        { action: 'sortAllWindows', respectGroups: true },
+        { action: 'sortAllWindows', respectGroups: true, windowId: 1 },
         expect.any(Function)
       );
     });
@@ -159,7 +159,7 @@ describe('Popup Script', () => {
     test('sortCurrentWindow should send correct message', () => {
       sortCurrentWindow(false);
       expect(chrome.runtime.sendMessage).toHaveBeenCalledWith(
-        { action: 'sortCurrentWindow', respectGroups: false },
+        { action: 'sortCurrentWindow', respectGroups: false, windowId: 1 },
         expect.any(Function)
       );
     });
@@ -171,7 +171,7 @@ describe('Popup Script', () => {
         expect.any(Function)
       );
       expect(chrome.runtime.sendMessage).toHaveBeenCalledWith(
-        { action: 'extractDomain', tabId: 1, url: 'https://example.com', respectGroups: true },
+        { action: 'extractDomain', tabId: 1, url: 'https://example.com', respectGroups: true, windowId: 1 },
         expect.any(Function)
       );
     });
@@ -179,7 +179,7 @@ describe('Popup Script', () => {
     test('removeDuplicatesWindow should send correct message', () => {
       removeDuplicatesWindow(true);
       expect(chrome.runtime.sendMessage).toHaveBeenCalledWith(
-        { action: 'removeDuplicatesWindow', respectGroups: true },
+        { action: 'removeDuplicatesWindow', respectGroups: true, windowId: 1 },
         expect.any(Function)
       );
     });
@@ -187,7 +187,7 @@ describe('Popup Script', () => {
     test('removeDuplicatesAllWindows should send correct message', () => {
       removeDuplicatesAllWindows(false);
       expect(chrome.runtime.sendMessage).toHaveBeenCalledWith(
-        { action: 'removeDuplicatesAllWindows', respectGroups: false },
+        { action: 'removeDuplicatesAllWindows', respectGroups: false, windowId: 1 },
         expect.any(Function)
       );
     });
@@ -195,7 +195,7 @@ describe('Popup Script', () => {
     test('removeDuplicatesGlobally should send correct message', () => {
       removeDuplicatesGlobally(true);
       expect(chrome.runtime.sendMessage).toHaveBeenCalledWith(
-        { action: 'removeDuplicatesGlobally', respectGroups: true },
+        { action: 'removeDuplicatesGlobally', respectGroups: true, windowId: 1 },
         expect.any(Function)
       );
     });
@@ -203,7 +203,7 @@ describe('Popup Script', () => {
     test('extractAllDomains should send correct message', () => {
       extractAllDomains(false);
       expect(chrome.runtime.sendMessage).toHaveBeenCalledWith(
-        { action: 'extractAllDomains', respectGroups: false },
+        { action: 'extractAllDomains', respectGroups: false, windowId: 1 },
         expect.any(Function)
       );
     });
@@ -215,7 +215,7 @@ describe('Popup Script', () => {
         expect.any(Function)
       );
       expect(chrome.runtime.sendMessage).toHaveBeenCalledWith(
-        { action: 'moveAllToSingleWindow', activeTabId: 1, respectGroups: true },
+        { action: 'moveAllToSingleWindow', activeTabId: 1, respectGroups: true, windowId: 1 },
         expect.any(Function)
       );
     });
@@ -223,7 +223,7 @@ describe('Popup Script', () => {
     test('flattenWindow should send correct message (background action name unchanged)', () => {
       flattenWindow();
       expect(chrome.runtime.sendMessage).toHaveBeenCalledWith(
-        { action: 'flattenWindow' },
+        { action: 'flattenWindow', windowId: 1 },
         expect.any(Function)
       );
     });
@@ -231,13 +231,24 @@ describe('Popup Script', () => {
     test('compactWindow and expandWindow send their actions', () => {
       compactWindow();
       expandWindow();
-      expect(chrome.runtime.sendMessage).toHaveBeenCalledWith({ action: 'compactWindow' }, expect.any(Function));
-      expect(chrome.runtime.sendMessage).toHaveBeenCalledWith({ action: 'expandWindow' }, expect.any(Function));
+      expect(chrome.runtime.sendMessage).toHaveBeenCalledWith({ action: 'compactWindow', windowId: 1 }, expect.any(Function));
+      expect(chrome.runtime.sendMessage).toHaveBeenCalledWith({ action: 'expandWindow', windowId: 1 }, expect.any(Function));
     });
 
     test('huddleUpWindow sends its action with the Groups/Flat choice', () => {
       huddleUpWindow(false);
-      expect(chrome.runtime.sendMessage).toHaveBeenCalledWith({ action: 'huddleUpWindow', respectGroups: false }, expect.any(Function));
+      expect(chrome.runtime.sendMessage).toHaveBeenCalledWith({ action: 'huddleUpWindow', respectGroups: false, windowId: 1 }, expect.any(Function));
+    });
+
+    test('an action sent before the window snapshot asks for the popup\'s own window first', async () => {
+      setPopupWindowId(null);
+      chrome.windows.getCurrent.mockResolvedValue({ id: 7 });
+      sortCurrentWindow(true);
+      expect(chrome.runtime.sendMessage).not.toHaveBeenCalled();
+      await vi.waitFor(() => expect(chrome.runtime.sendMessage).toHaveBeenCalledWith(
+        { action: 'sortCurrentWindow', respectGroups: true, windowId: 7 },
+        expect.any(Function)
+      ));
     });
   });
 
@@ -245,7 +256,7 @@ describe('Popup Script', () => {
     test('copyThisWindow sends scope=window with respectGroups true', () => {
       copyThisWindow(true);
       expect(chrome.runtime.sendMessage).toHaveBeenCalledWith(
-        { action: 'copyTabs', respectGroups: true, scope: 'window' },
+        { action: 'copyTabs', respectGroups: true, scope: 'window', windowId: 1 },
         expect.any(Function)
       );
     });
@@ -253,7 +264,7 @@ describe('Popup Script', () => {
     test('copyThisWindow sends scope=window with respectGroups false', () => {
       copyThisWindow(false);
       expect(chrome.runtime.sendMessage).toHaveBeenCalledWith(
-        { action: 'copyTabs', respectGroups: false, scope: 'window' },
+        { action: 'copyTabs', respectGroups: false, scope: 'window', windowId: 1 },
         expect.any(Function)
       );
     });
@@ -261,7 +272,7 @@ describe('Popup Script', () => {
     test('copyAllWindows sends scope=all with respectGroups true', () => {
       copyAllWindows(true);
       expect(chrome.runtime.sendMessage).toHaveBeenCalledWith(
-        { action: 'copyTabs', respectGroups: true, scope: 'all' },
+        { action: 'copyTabs', respectGroups: true, scope: 'all', windowId: 1 },
         expect.any(Function)
       );
     });
@@ -269,7 +280,7 @@ describe('Popup Script', () => {
     test('copyAllWindows sends scope=all with respectGroups false', () => {
       copyAllWindows(false);
       expect(chrome.runtime.sendMessage).toHaveBeenCalledWith(
-        { action: 'copyTabs', respectGroups: false, scope: 'all' },
+        { action: 'copyTabs', respectGroups: false, scope: 'all', windowId: 1 },
         expect.any(Function)
       );
     });
@@ -476,7 +487,7 @@ describe('Popup Script', () => {
       setRespectGroups(true, { persist: false });
       document.getElementById('aiOrganize').click();
       expect(chrome.runtime.sendMessage).toHaveBeenCalledWith(
-        { action: 'aiGroupTabs', respectGroups: true },
+        { action: 'aiGroupTabs', respectGroups: true, windowId: 1 },
         expect.any(Function)
       );
     });
@@ -485,7 +496,7 @@ describe('Popup Script', () => {
       setRespectGroups(false, { persist: false });
       document.getElementById('aiOrganize').click();
       expect(chrome.runtime.sendMessage).toHaveBeenCalledWith(
-        { action: 'aiGroupTabs', respectGroups: false },
+        { action: 'aiGroupTabs', respectGroups: false, windowId: 1 },
         expect.any(Function)
       );
     });

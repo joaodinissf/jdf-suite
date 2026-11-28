@@ -1083,9 +1083,8 @@ async function findOrganizeTab(windowId) {
 async function handleAiGroupTabs(message, sendResponse) {
   try {
     const respectGroups = message.respectGroups !== undefined ? message.respectGroups : true;
-    const win = await chrome.windows.getCurrent();
-    const windowId = win && typeof win.id === 'number' ? win.id : undefined;
-    const existing = typeof windowId === 'number' ? await findOrganizeTab(windowId) : null;
+    const windowId = popupWindowId(message.windowId);
+    const existing = await findOrganizeTab(windowId);
     if (existing) {
       await chrome.tabs.update(existing.id, { active: true });
       chrome.tabs.sendMessage(existing.id, { type: 'ai-set-mode', respectGroups }).catch(() => {});
@@ -1093,9 +1092,7 @@ async function handleAiGroupTabs(message, sendResponse) {
       return;
     }
     const params = new URLSearchParams({ respectGroups: respectGroups ? 'true' : 'false' });
-    const createProps = { url: chrome.runtime.getURL(`ai-proposal.html?${params}`), active: true };
-    if (typeof windowId === 'number') createProps.windowId = windowId;
-    await chrome.tabs.create(createProps);
+    await chrome.tabs.create({ url: chrome.runtime.getURL(`ai-proposal.html?${params}`), active: true, windowId });
     sendResponse({ success: true, action: 'opened' });
   } catch (error) {
     console.error('[Huddle] Error in AI group tabs:', error);
@@ -1140,10 +1137,8 @@ async function runAiOrganize({ tabId, windowId, start, signal, post }) {
     }
 
     post({ type: 'ai-status', text: 'Gathering tabs…' });
-    const targetWindowId = typeof windowId === 'number'
-      ? windowId
-      : (await chrome.windows.getCurrent()).id;
-    const tabs = await getTabsWithGroupInfo(targetWindowId);
+    // The organize page's own window, never Chrome's "current window".
+    const tabs = await getTabsWithGroupInfo(windowId);
 
     // Groups mode: only organize ungrouped tabs. Flat mode: all tabs. Huddle's
     // own pages (this one, a second organize tab, Settings) are never sent.
@@ -1228,7 +1223,7 @@ async function runAiOrganize({ tabId, windowId, start, signal, post }) {
       groups: result.groups,
       ungroupedTabIds: result.ungroupedTabIds,
       tabs: tabMeta,
-      windowId: targetWindowId,
+      windowId,
       respectGroups,
       model,
       modelName: info.name,
@@ -1554,10 +1549,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     handleSortAllWindows(message.respectGroups, sendResponse);
     return true; // Keep message channel open for async response
   } else if (message.action === 'sortCurrentWindow') {
-    handleSortCurrentWindow(message.respectGroups, sendResponse);
+    handleSortCurrentWindow(message.windowId, message.respectGroups, sendResponse);
     return true; // Keep message channel open for async response
   } else if (message.action === 'removeDuplicatesWindow') {
-    handleRemoveDuplicatesWindow(message.respectGroups, sendResponse);
+    handleRemoveDuplicatesWindow(message.windowId, message.respectGroups, sendResponse);
     return true; // Keep message channel open for async response
   } else if (message.action === 'removeDuplicatesAllWindows') {
     handleRemoveDuplicatesAllWindows(message.respectGroups, sendResponse);
@@ -1580,19 +1575,19 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   } else if (message.action === 'copyTabs') {
     // scope: 'window' (current window only; default for callers that omit
     // the field) | 'all' (every window).
-    handleCopyTabs(message.respectGroups, sendResponse, message.scope || 'window');
+    handleCopyTabs(message.respectGroups, sendResponse, message.scope || 'window', message.windowId);
     return true; // Keep message channel open for async response
   } else if (message.action === 'flattenWindow') {
-    handleFlattenWindow(sendResponse);
+    handleFlattenWindow(message.windowId, sendResponse);
     return true; // Keep message channel open for async response
   } else if (message.action === 'compactWindow') {
-    handleCompactWindow(sendResponse);
+    handleCompactWindow(message.windowId, sendResponse);
     return true;
   } else if (message.action === 'expandWindow') {
-    handleExpandWindow(sendResponse);
+    handleExpandWindow(message.windowId, sendResponse);
     return true;
   } else if (message.action === 'huddleUpWindow') {
-    handleHuddleUpWindow(message.respectGroups, sendResponse);
+    handleHuddleUpWindow(message.windowId, message.respectGroups, sendResponse);
     return true;
   } else if (message.action === 'aiGroupTabs') {
     handleAiGroupTabs(message, sendResponse);
@@ -1721,9 +1716,24 @@ async function handleSortAllWindows(respectGroups = true, sendResponse) {
   }
 }
 
-async function handleSortCurrentWindow(respectGroups = true, sendResponse) {
+// The tabs of the window a popup action is for (extra narrows them, e.g. to
+// the active tab). The popup sends its own window's id with every action:
+// in the service worker Chrome's "current window" is a window Chrome picks,
+// which can be another window than the popup's, so there is no fallback.
+function popupWindowTabs(windowId, extra = {}) {
+  return chrome.tabs.query({ ...extra, windowId: popupWindowId(windowId) });
+}
+
+function popupWindowId(windowId) {
+  if (!Number.isInteger(windowId)) {
+    throw new Error('the popup didn\'t say which window it is in. Reopen it and try again.');
+  }
+  return windowId;
+}
+
+async function handleSortCurrentWindow(windowId, respectGroups = true, sendResponse) {
   try {
-    const tabs = await chrome.tabs.query({ currentWindow: true });
+    const tabs = await popupWindowTabs(windowId);
     console.log('[Huddle] Sorting tabs in current window', respectGroups ? '(preserving groups)' : '(individual tabs)');
 
     if (!(await sortWindowTabs(tabs[0].windowId, respectGroups))) {
@@ -1833,9 +1843,9 @@ async function handleExtractDomain(message, sendResponse) {
 }
 
 // Remove duplicates within current window only
-async function handleRemoveDuplicatesWindow(respectGroups = true, sendResponse) {
+async function handleRemoveDuplicatesWindow(windowId, respectGroups = true, sendResponse) {
   try {
-    const tabs = await chrome.tabs.query({ currentWindow: true });
+    const tabs = await popupWindowTabs(windowId);
     console.log('[Huddle] Removing duplicates in current window', respectGroups ? '(respecting groups)' : '(individual tabs)');
 
     const { tabsToRemove } = findDuplicateTabs([tabs], respectGroups);
@@ -2407,9 +2417,9 @@ function formatTabsAsText(tabs, respectGroups = true) {
   return sections.join('\n\n');
 }
 
-async function handleFlattenWindow(sendResponse) {
+async function handleFlattenWindow(windowId, sendResponse) {
   try {
-    const tabs = await chrome.tabs.query({ currentWindow: true });
+    const tabs = await popupWindowTabs(windowId);
     const groupedTabIds = tabs
       .filter(tab => tab.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE)
       .map(tab => tab.id);
@@ -2478,13 +2488,13 @@ async function pairWindowTabs(tabs) {
   return { paired, failed };
 }
 
-async function handleCompactWindow(sendResponse) {
+async function handleCompactWindow(windowId, sendResponse) {
   try {
     if (!splitWriteSupported()) {
       sendResponse({ success: false, error: 'unsupported' });
       return;
     }
-    const tabs = await chrome.tabs.query({ currentWindow: true });
+    const tabs = await popupWindowTabs(windowId);
     sendResponse({ success: true, ...(await pairWindowTabs(tabs)) });
   } catch (error) {
     console.error('[Huddle] Error in compactWindow:', error);
@@ -2511,13 +2521,13 @@ async function unsplitWindowTabs(tabs) {
   return { unsplit, failed };
 }
 
-async function handleExpandWindow(sendResponse) {
+async function handleExpandWindow(windowId, sendResponse) {
   try {
     if (!splitWriteSupported()) {
       sendResponse({ success: false, error: 'unsupported' });
       return;
     }
-    const tabs = await chrome.tabs.query({ currentWindow: true });
+    const tabs = await popupWindowTabs(windowId);
     sendResponse({ success: true, ...(await unsplitWindowTabs(tabs)) });
   } catch (error) {
     console.error('[Huddle] Error in expandWindow:', error);
@@ -2720,14 +2730,13 @@ async function huddleUpFromPlan(windowId, respectGroups) {
   return { removed: plan.remove.length, paired, failed, sortFailed: false };
 }
 
-async function handleHuddleUpWindow(respectGroups = true, sendResponse) {
+async function handleHuddleUpWindow(windowId, respectGroups = true, sendResponse) {
   try {
     if (!splitWriteSupported()) {
       sendResponse({ success: false, error: 'unsupported' });
       return;
     }
-    const tabs = await chrome.tabs.query({ currentWindow: true });
-    const { windowId } = tabs[0];
+    const tabs = await popupWindowTabs(windowId);
     // Flat mode on a window with groups: Sort's single batch move leaves the
     // tabs' groups to Chrome, so the result can't be planned.
     const plannable = respectGroups || tabs.every(tab => tab.groupId === chrome.tabGroups.TAB_GROUP_ID_NONE);
@@ -2797,7 +2806,7 @@ async function restoreSplitPairs(pairs) {
   return restored;
 }
 
-async function handleCopyTabs(respectGroups = true, sendResponse, scope = 'window') {
+async function handleCopyTabs(respectGroups = true, sendResponse, scope = 'window', windowId) {
   try {
     const scopeLabel = scope === 'window' ? 'current window' : 'all windows';
     console.log(
@@ -2808,10 +2817,7 @@ async function handleCopyTabs(respectGroups = true, sendResponse, scope = 'windo
 
     let tabs;
     if (scope === 'window') {
-      // Same "current window" resolution as sort/dedupe/flatten: the last
-      // focused window (the one the popup was opened from).
-      const win = await chrome.windows.getLastFocused({ windowTypes: ['normal'] });
-      tabs = win && win.id != null ? await getTabsWithGroupInfo(win.id) : [];
+      tabs = await getTabsWithGroupInfo(popupWindowId(windowId));
     } else {
       tabs = await getTabsWithGroupInfo();
     }
@@ -3332,7 +3338,7 @@ async function handleSnoozeTab(message, sendResponse) {
       sendResponse({ success: false, error: w.error });
       return;
     }
-    const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+    const tabs = await popupWindowTabs(message.windowId, { active: true });
     const result = await snoozeTabs(
       'tab',
       tabs,
@@ -3354,7 +3360,7 @@ async function handleSnoozeSelected(message, sendResponse) {
       sendResponse({ success: false, error: w.error });
       return;
     }
-    const tabs = await chrome.tabs.query({ highlighted: true, currentWindow: true });
+    const tabs = await popupWindowTabs(message.windowId, { highlighted: true });
     const result = await snoozeTabs(
       'tabs',
       tabs,
@@ -3376,7 +3382,7 @@ async function handleSnoozeWindow(message, sendResponse) {
       sendResponse({ success: false, error: w.error });
       return;
     }
-    const tabs = await chrome.tabs.query({ currentWindow: true });
+    const tabs = await popupWindowTabs(message.windowId);
     const groupInfoMap = await getSnoozeGroupInfoMap(tabs);
     const result = await snoozeTabs(
       'window',
@@ -3399,14 +3405,14 @@ async function handleSnoozeGroup(message, sendResponse) {
       sendResponse({ success: false, error: w.error });
       return;
     }
-    const activeTabs = await chrome.tabs.query({ active: true, currentWindow: true });
+    const activeTabs = await popupWindowTabs(message.windowId, { active: true });
     const activeTab = activeTabs[0];
     const groupId = activeTab && activeTab.groupId;
     if (groupId === undefined || groupId === chrome.tabGroups.TAB_GROUP_ID_NONE) {
       sendResponse({ success: false, error: 'Active tab is not in a group' });
       return;
     }
-    const tabs = await chrome.tabs.query({ groupId, currentWindow: true });
+    const tabs = await popupWindowTabs(message.windowId, { groupId });
     let groupInfo;
     try {
       const g = await chrome.tabGroups.get(groupId);

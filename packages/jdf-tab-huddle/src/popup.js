@@ -153,6 +153,24 @@ function log(message, ...args) {
 // closing tabs, and the runs trip over each other.
 const pendingActions = new Set();
 
+// The id of the window this popup belongs to. Every action sends it: in the
+// background, Chrome's "current window" is a window Chrome picks, which can
+// be another window than this one. The popup's own getCurrent() is its window.
+let popupWindowId = null;
+
+// Sends message with this popup's window id: at once when the window snapshot
+// has it (within milliseconds of opening), else after asking for it.
+function sendWithWindow(message, callback) {
+  const send = (windowId) => chrome.runtime.sendMessage({ ...message, windowId }, callback);
+  if (popupWindowId != null) {
+    send(popupWindowId);
+    return;
+  }
+  Promise.resolve()
+    .then(() => chrome.windows.getCurrent())
+    .then((win) => { popupWindowId = (win && win.id) ?? null; send(popupWindowId); }, () => send(null));
+}
+
 // Generic function to send actions to the background script. The background
 // replies once the work is done; the popup then says what happened and
 // refreshes its window/tab counts.
@@ -163,7 +181,7 @@ function sendAction(action, data = {}) {
   const button = document.querySelector(`[data-action="${action}"]`);
   if (button) button.setAttribute('aria-busy', 'true');
   const message = { action, ...data };
-  chrome.runtime.sendMessage(message, function (response) {
+  sendWithWindow(message, function (response) {
     pendingActions.delete(action);
     if (button) button.removeAttribute('aria-busy');
     if (chrome.runtime.lastError) {
@@ -433,7 +451,7 @@ function showCopyFailure(message) {
 // Copy tab URLs to the clipboard.
 // scope: 'window' (current window only) | 'all' (every open window).
 function copyTabsToClipboard(scope = 'all', respectGroups = true) {
-  chrome.runtime.sendMessage({ action: 'copyTabs', respectGroups, scope }, function (response) {
+  sendWithWindow({ action: 'copyTabs', respectGroups, scope }, function (response) {
     if (chrome.runtime.lastError) {
       log('Error copying tabs:', chrome.runtime.lastError.message);
       showCopyFailure(chrome.runtime.lastError.message);
@@ -472,6 +490,7 @@ function loadBrowserSnapshot() {
     chrome.windows.getAll({ populate: true }),
     chrome.tabGroups.query({}),
   ]).then(([popupWindow, windows, groups]) => {
+    popupWindowId = popupWindow.id;
     const currentWindow = windows.find(w => w.id === popupWindow.id);
     updateUIForWindowCount(windows);
     updateSnoozeButtonState(currentWindow && currentWindow.tabs.find(t => t.active));
@@ -765,7 +784,7 @@ function submitSnooze(wakeAt, preset) {
   if (!unit || snoozeInFlight) return;
   const action = SNOOZE_UNIT_TO_ACTION[unit];
   snoozeInFlight = true;
-  chrome.runtime.sendMessage({ action, wakeAt, preset }, (response) => {
+  sendWithWindow({ action, wakeAt, preset }, (response) => {
     snoozeInFlight = false;
     if (chrome.runtime.lastError) {
       showSnoozeFeedback('Could not snooze');

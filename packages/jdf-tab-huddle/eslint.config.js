@@ -163,6 +163,7 @@ export default [
         compactWindow: 'readonly',
         expandWindow: 'readonly',
         huddleUpWindow: 'readonly',
+        setPopupWindowId: 'readonly',
         updateStatusBar: 'readonly',
         loadBrowserSnapshot: 'readonly',
         describeActionResult: 'readonly',

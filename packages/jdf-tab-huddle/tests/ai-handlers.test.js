@@ -89,7 +89,7 @@ describe('handleAiGroupTabs - the popup\'s O', () => {
     chrome.tabs.query.mockResolvedValue([]);
     chrome.tabs.create.mockResolvedValue({ id: 10, windowId: 1 });
     const sendResponse = vi.fn();
-    await handleAiGroupTabs({ respectGroups: false }, sendResponse);
+    await handleAiGroupTabs({ windowId: 1, respectGroups: false }, sendResponse);
     expect(chrome.tabs.create).toHaveBeenCalledWith({
       url: 'chrome-extension://test-id/ai-proposal.html?respectGroups=false',
       active: true,
@@ -103,7 +103,7 @@ describe('handleAiGroupTabs - the popup\'s O', () => {
     chrome.tabs.query.mockResolvedValue([{ id: 44, windowId: 1 }]);
     chrome.tabs.sendMessage.mockResolvedValue(undefined);
     const sendResponse = vi.fn();
-    await handleAiGroupTabs({ respectGroups: true }, sendResponse);
+    await handleAiGroupTabs({ windowId: 1, respectGroups: true }, sendResponse);
     expect(chrome.tabs.query).toHaveBeenCalledWith({ windowId: 1, url: 'chrome-extension://test-id/ai-proposal.html*' });
     expect(chrome.tabs.create).not.toHaveBeenCalled();
     expect(chrome.tabs.update).toHaveBeenCalledWith(44, { active: true });
@@ -111,11 +111,30 @@ describe('handleAiGroupTabs - the popup\'s O', () => {
     expect(sendResponse).toHaveBeenCalledWith({ success: true, action: 'focused' });
   });
 
+  // The bug: the popup was in window 1, the worker asked Chrome for its
+  // "current window", got window 2, and organized window 2's tabs.
+  test('opens in the popup\'s window even when Chrome calls another window current', async () => {
+    chrome.windows.getCurrent.mockResolvedValue({ id: 2 });
+    chrome.windows.getLastFocused.mockResolvedValue({ id: 2 });
+    chrome.tabs.query.mockResolvedValue([]);
+    chrome.tabs.create.mockResolvedValue({ id: 10, windowId: 1 });
+    await handleAiGroupTabs({ windowId: 1, respectGroups: true }, vi.fn());
+    expect(chrome.tabs.create).toHaveBeenCalledWith(expect.objectContaining({ windowId: 1 }));
+  });
+
+  test('without the popup\'s window it opens nothing and says why', async () => {
+    chrome.windows.getCurrent.mockResolvedValue({ id: 2 });
+    const sendResponse = vi.fn();
+    await handleAiGroupTabs({ respectGroups: true }, sendResponse);
+    expect(chrome.tabs.create).not.toHaveBeenCalled();
+    expect(sendResponse).toHaveBeenCalledWith({ success: false, error: expect.stringMatching(/didn't say which window/) });
+  });
+
   test('a failing tabs.create answers the popup with the reason', async () => {
     chrome.tabs.query.mockResolvedValue([]);
     chrome.tabs.create.mockRejectedValue(new Error('no tabs for you'));
     const sendResponse = vi.fn();
-    await handleAiGroupTabs({ respectGroups: true }, sendResponse);
+    await handleAiGroupTabs({ windowId: 1, respectGroups: true }, sendResponse);
     expect(sendResponse).toHaveBeenCalledWith({ success: false, error: 'no tabs for you' });
   });
 });
