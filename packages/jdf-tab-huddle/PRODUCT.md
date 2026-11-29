@@ -35,7 +35,7 @@ Heavy-tab power users: people who keep dozens to hundreds of tabs across several
 
 - A Chrome extension (Manifest V3). The popup opens from the toolbar button or the Option+Shift+U / Alt+Shift+U command. The other surfaces are Settings, the organize page (the AI proposal review), the nap room and the Split domains confirmation, each opened as a tab.
 - Actions run in the background service worker. The popup sends a message and the work happens on the user's live tab strip, often across several windows.
-- Open links as tabs (`content-clumper.js` in the code) runs only in a page the user starts it on, with its shortcut (⌥⇧L / Alt+Shift+L) or the popup's Open links as tabs. That gesture gives Huddle the one tab through `activeTab`, so Huddle asks for no access to websites in general. Each start is good for one drag, with no key to hold, and the page then behaves as before. This reverses audit L9 and decision D1 (2026-09-29), which had accepted access to every website so the feature worked out of the box; decided 2026-10-10 for the Chrome Web Store. There is no always-on option, and no setting to turn it off: starting it on a page is the opt-in.
+- Open links as tabs (`content-clumper.js` in the code) runs only in a page the user starts it on: open Huddle (⌥⇧U) and press K, or ⌥⇧L in one go. That gesture gives Huddle the one tab through `activeTab`, so Huddle asks for no access to websites in general, which keeps the permission request small for the Chrome Web Store. The cost is that the feature doesn't work out of the box on every page without a gesture. Each start is good for one drag, with no key to hold, and the page then behaves as before. There is no always-on option, and no setting to turn it off: starting it on a page is the opt-in.
 - Split View support is feature-detected: it reads `splitViewId` on Chrome 140+, and creates and removes splits on Chrome 155+.
 
 ## Capabilities and Constraints
@@ -45,7 +45,7 @@ Heavy-tab power users: people who keep dozens to hundreds of tabs across several
 - **WCAG AA.** Contrast, focus and screen-reader support must meet WCAG AA.
 - **Fits Chrome's popup.** 380 px wide, with no scrolling in normal use: under Chrome's 600 px popup height cap.
 
-**Undecided:** whether "nothing leaves the machine" is a binding privacy commitment. Today the only network use is the AI feature calling OpenRouter with the user's own key, and OpenRouter's public model list, which Settings loads when it opens with a key on file, or when you browse or save models. None of it needs access to a website: OpenRouter's API accepts requests from any origin, so Huddle asks for no host permission, OpenRouter's included.
+**Open question:** whether "nothing leaves the machine" is a binding privacy commitment. Today the only network use is the AI feature calling OpenRouter with the user's own key, and OpenRouter's public model list, which Settings loads when it opens with a key on file, or when you browse or save models. None of it needs access to a website: OpenRouter's API accepts requests from any origin, so Huddle asks for no host permission, OpenRouter's included.
 
 ## Brand Commitments
 
@@ -55,8 +55,8 @@ Heavy-tab power users: people who keep dozens to hundreds of tabs across several
 ## Evidence on Hand
 
 - Feature documentation: `README.md` and the specs in `specs/` (tab snoozing, extract to tab groups, reconciler-based updates, Split View Compact).
-- 1046 unit tests and 144 Playwright e2e tests that describe behaviour ([docs/TESTS.MD](docs/TESTS.MD)).
-- The design review of 2026-09-27 (Impeccable audit and critique) is the baseline for the redesign.
+- Unit tests and Playwright e2e tests that describe behaviour ([docs/TESTS.MD](docs/TESTS.MD)).
+- An Impeccable audit and critique of the interface is the baseline for the redesign.
 - There are no users outside the maintainer yet, and no testimonials or usage data. The store listing for v1.0.0 is drafted in [`store/`](store/README.md), unpublished; its screenshots use invented tabs on `example.com` addresses. Future work must not invent users, testimonials or usage.
 
 ## Product Principles
