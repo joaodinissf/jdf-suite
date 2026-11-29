@@ -12,6 +12,10 @@ A collection of developer tools by [João Dinis Ferreira](https://github.com/joa
 | [jdf-skill-library](packages/jdf-skill-library) | Fills a skill library agents do not discover on their own, for the `skill-browser` skill | unreleased | Run `packages/jdf-skill-library/jdf-skill-library` — see package README |
 | [jdf-keepalive](packages/jdf-keepalive) | Keeps 1Password's SSH agent signing commits while you are away (macOS) | unreleased | Run `packages/jdf-keepalive/jdf-keepalive start` — see package README |
 
+## Contributing
+
+Run `lefthook install` once per clone to enable the pre-commit hooks in [`lefthook.yml`](lefthook.yml) (Ruff, ESLint, shellcheck, shfmt, `zsh -n`).
+
 ## License
 
 [MIT](LICENSE) — applies to the monorepo scaffolding. Each package under `packages/` also carries its own `LICENSE` file.
