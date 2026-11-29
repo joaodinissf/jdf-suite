@@ -29,7 +29,7 @@ Source: https://github.com/joaodinissf/jdf-suite/tree/main/packages/jdf-tab-hudd
 
 ## What the notes rely on
 
-Checked against this branch's `src/`:
+Where each claim comes from in `src/`:
 - The popup keys: S Sort, D Deduplicate, X Split domains, M Merge windows, T Tab (snooze), digits 1–9 Wake, N Nap room, O Organize with AI, K Open links as tabs (`src/popup.js`, the hotkey map).
 - A custom snooze time must be at least a minute ahead (`clampWakeAt` in `src/background.js`).
 - Open links as tabs: more than 10 links asks, at most 25 open (`src/content-clumper.js`), and the refusals on restricted pages (`armClumper`, `showOpenLinksRefusal`).

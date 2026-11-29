@@ -4,12 +4,7 @@ The text for the dashboard's **Store listing** tab, ready to paste. The requirem
 
 ## Title: Huddle — tab organizer
 
-Decided by the user. The store doesn't have a title field: it shows the manifest's `name` as the title (the listing tab only takes what "isn't included in the metadata of the manifest"). Today `src/manifest.json` has `"name": "Huddle"`, so **the manifest's name has to change** to `Huddle — tab organizer` before the v1.0.0 zip is uploaded. It is 22 characters, well under the manifest's 75. That belongs in the v1.0.0 version-bump PR, not here (this branch changes no product files). The change also means:
-
-- `short_name` stays `Huddle`, for places with little room.
-- Chrome shows the new name in the install dialog, at `chrome://extensions` and as the toolbar button's tooltip. After a refused Open links as tabs, the tooltip goes back to `Huddle` (`src/background.js`, `chrome.action.setTitle`), so it should then use the manifest's name.
-- `e2e/tests/trust-boundary.spec.js` finds Huddle's content script by its isolated world's name, which is the manifest's name (`c.name === 'Huddle'`), so that spec has to change with it.
-- DESIGN.md and PRODUCT.md say the user-facing name is **Huddle**. They should say that the store title is "Huddle — tab organizer" and that Huddle stays the name everywhere else.
+The store has no title field: it shows the manifest's `name` as the title (the listing tab only takes what "isn't included in the metadata of the manifest"). So the uploaded zip's `src/manifest.json` carries `"name": "Huddle — tab organizer"` (22 characters, under the manifest's 75), and Chrome shows the same name in the install dialog, at `chrome://extensions` and as the toolbar button's tooltip. `short_name` is `Huddle`, for places with little room, and Huddle is the name everywhere else.
 
 ## Summary
 
@@ -79,7 +74,7 @@ Huddle is open source (MIT): https://github.com/joaodinissf/jdf-suite/tree/main/
 | Marquee promo tile | none (optional; only needed to be featured in the marquee) | 1400 × 560 |
 | Promo video | none (see [README.md](README.md#what-you-do-by-hand-in-the-dashboard)) | |
 
-All are 24-bit PNGs with no alpha channel, made by `store/screenshots/make-screenshots.mjs` from this checkout's `src/`, with invented tabs on reserved `example.com` addresses and a fake OpenRouter.
+All are 24-bit PNGs with no alpha channel, made by `store/screenshots/make-screenshots.mjs` from `src/`, with invented tabs on reserved `example.com` addresses and a fake OpenRouter.
 
 ## Additional fields
 
