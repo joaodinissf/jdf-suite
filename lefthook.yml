@@ -1,0 +1,35 @@
+# Contributor pre-commit hooks: `lefthook install` once per clone.
+# Needs uv, pnpm (after `pnpm install` in packages/jdf-tab-huddle), shellcheck and shfmt.
+# Shell scripts are told apart by shebang, as in .github/workflows/shell-ci.yml.
+glob_matcher: doublestar  # `**` also matches zero directories
+pre-commit:
+  jobs:
+  - name: ruff format
+    glob: '**/*.{py,pyi}'
+    run: uv run --group lint ruff format --force-exclude {staged_files}
+    stage_fixed: true
+  - name: ruff check
+    glob: '**/*.{py,pyi}'
+    run: uv run --group lint ruff check --force-exclude {staged_files}
+  - name: zsh -n
+    file_types: [text/x-shellscript]
+    run: >-
+      awk 'FNR == 1 && /^#!.*zsh/ { print FILENAME } { nextfile }' {staged_files} |
+      while read -r f; do zsh -n "$f" || exit 1; done
+  - name: shfmt
+    file_types: [text/x-shellscript]
+    exclude: ['packages/jdf-hooks/tests/integration/example_files/**']
+    run: >-
+      awk 'FNR == 1 && /^#!.*bash/ { print FILENAME } { nextfile }' {staged_files} |
+      xargs -r shfmt -w -s -i 2
+    stage_fixed: true
+  - name: shellcheck
+    file_types: [text/x-shellscript]
+    exclude: ['packages/jdf-hooks/tests/integration/example_files/**']
+    run: >-
+      awk 'FNR == 1 && /^#!.*bash/ { print FILENAME } { nextfile }' {staged_files} |
+      xargs -r shellcheck
+  - name: eslint (Huddle)
+    root: packages/jdf-tab-huddle/
+    glob: 'packages/jdf-tab-huddle/{src,tests}/**/*.js'
+    run: pnpm exec eslint {staged_files}
