@@ -119,6 +119,8 @@ The store's Huddle has a different extension ID from a copy you loaded unpacked,
 
 Open links as tabs is inspired by [linkclump](https://github.com/benblack86/linkclump) by Ben Black; it was reimplemented clean-room from a behavior spec, with no code from the upstream GPL project present in this MIT-licensed repository.
 
+The bundled fonts in `src/fonts/`, Atkinson Hyperlegible Next and Atkinson Hyperlegible Mono, are under the SIL Open Font License 1.1, not MIT; their licence files are alongside them (`src/fonts/OFL-*.txt`).
+
 ## Version History
 
 - **v0.9.0**: **No website access** — Huddle asks for no host permissions at all, OpenRouter included. **Open links as tabs** starts only on the page you start it on (open Huddle with ⌥⇧U and press K, or ⌥⇧L in one go) and takes one plain drag, no key to hold, with its own crosshair that reads on any page. **Huddle up (H)** does Expand, Deduplicate and Compact in one go, changes only what differs from its result, runs one at a time per window, and reports a tab it couldn't put back in its group. **Every popup action acts on the popup's own window**: Organize with AI, Sort, Deduplicate and the rest could act on another window before. **Organize with AI** defaults to Claude Haiku 5.5, about 7x cheaper per run (a default you saved is kept). **Split domains** counts tabs that are still loading. The Chrome Web Store listing, privacy answers and screenshots are ready in `store/`. Requires Chrome 147. 1068 unit tests, 142 e2e tests.
@@ -251,4 +253,4 @@ CI lives at the monorepo root: [`.github/workflows/jdf-tab-huddle-ci.yml`](../..
 
 ## License
 
-This project is open-source and available under the MIT License.
+This project is open-source and available under the MIT License, except the bundled fonts (see Acknowledgements).
