@@ -1,6 +1,6 @@
 {
   "name": "jdf-tab-huddle",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Huddle organizes your browser tabs (Chrome extension)",
   "type": "module",
   "scripts": {
