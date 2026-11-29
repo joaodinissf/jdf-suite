@@ -35,12 +35,15 @@ test.beforeEach(async ({ sw, context }) => {
 // handler directly (deterministic — avoids popup focus races).
 async function snoozeActiveTabViaSw(sw, tabId, preset = 'tomorrow') {
   await activateTab(sw, tabId);
+  // The popup sends its own window: here, the tab's.
   return await sw.evaluate(
-    ({ wakeAt, preset }) =>
-      new Promise((resolve) => {
-        handleSnoozeTab({ wakeAt, preset }, (r) => resolve(r && r.record));
-      }),
-    { wakeAt: Date.now() + 3600000, preset }
+    async ({ tabId, wakeAt, preset }) => {
+      const { windowId } = await chrome.tabs.get(tabId);
+      return new Promise((resolve) => {
+        handleSnoozeTab({ windowId, wakeAt, preset }, (r) => resolve(r && r.record));
+      });
+    },
+    { tabId, wakeAt: Date.now() + 3600000, preset }
   );
 }
 
@@ -207,11 +210,11 @@ test('4: Snooze selected tabs stores one record with all entries in index order'
   await sleep(200);
 
   const record = await sw.evaluate(
-    (wakeAt) =>
+    ({ windowId, wakeAt }) =>
       new Promise((resolve) => {
-        handleSnoozeSelected({ wakeAt, preset: 'laterToday' }, (r) => resolve(r && r.record));
+        handleSnoozeSelected({ windowId, wakeAt, preset: 'laterToday' }, (r) => resolve(r && r.record));
       }),
-    Date.now() + 3600000
+    { windowId, wakeAt: Date.now() + 3600000 }
   );
 
   // Poll for the real end state (all three tabs closed) rather than a fixed
@@ -241,11 +244,13 @@ test('5: Snooze group and wake recreates the group with title, color and members
 
   await activateTab(sw, groupTabs[0]);
   const record = await sw.evaluate(
-    (wakeAt) =>
-      new Promise((resolve) => {
-        handleSnoozeGroup({ wakeAt, preset: 'nextWeek' }, (r) => resolve(r && r.record));
-      }),
-    Date.now() + 3600000
+    async ({ tabId, wakeAt }) => {
+      const { windowId } = await chrome.tabs.get(tabId);
+      return new Promise((resolve) => {
+        handleSnoozeGroup({ windowId, wakeAt, preset: 'nextWeek' }, (r) => resolve(r && r.record));
+      });
+    },
+    { tabId: groupTabs[0], wakeAt: Date.now() + 3600000 }
   );
   await waitForSnoozedCount(sw, 1);
   expect(record.type).toBe('group');
@@ -324,11 +329,11 @@ test('7: Snooze window and wake recreates a background window with pinned tab pr
   }, winA.windowId);
 
   const record = await sw.evaluate(
-    (wakeAt) =>
+    ({ windowId, wakeAt }) =>
       new Promise((resolve) => {
-        handleSnoozeWindow({ wakeAt, preset: 'tomorrow' }, (r) => resolve(r && r.record));
+        handleSnoozeWindow({ windowId, wakeAt, preset: 'tomorrow' }, (r) => resolve(r && r.record));
       }),
-    Date.now() + 3600000
+    { windowId: winA.windowId, wakeAt: Date.now() + 3600000 }
   );
 
   // Poll for the snoozed window to close (only the reset window remains)
