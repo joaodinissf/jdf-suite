@@ -1,5 +1,8 @@
 """Automated tests for config generation logic."""
 
+import os
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -298,3 +301,33 @@ class TestLoadFragments:
         js_pos = content.find("JAVASCRIPT")
         general_pos = content.find("GENERAL")
         assert python_pos < js_pos < general_pos
+
+
+# ---------------------------------------------------------------------------
+# Shell: both managers skip zsh scripts by shebang
+# ---------------------------------------------------------------------------
+
+BASH_UNFORMATTED = "#!/bin/bash\nif true;then echo hi;fi\n"
+ZSH_UNFORMATTED = "#!/bin/zsh\nif true;then echo hi;fi\n"
+
+
+class TestShellSkipsZsh:
+    def test_precommit_excludes_zsh_type(self):
+        hooks = yaml.safe_load((TEMPLATES_DIR / "precommit" / "shell.yml").read_text())[0]["hooks"]
+        assert hooks[0]["exclude_types"] == ["zsh"]
+
+    def test_lefthook_filters_zsh_shebang(self):
+        job = yaml.safe_load((TEMPLATES_DIR / "lefthook" / "shell.yml").read_text())[0]["group"]["jobs"][0]
+        assert "!/^#!.*zsh/" in job["run"]
+
+    @pytest.mark.skipif(not (shutil.which("lefthook") and shutil.which("shfmt")), reason="needs lefthook and shfmt")
+    def test_lefthook_formats_bash_and_leaves_zsh(self, tmp_path: Path):
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("LEFTHOOK", "GIT_"))}
+        subprocess.run(["git", "init", "-q"], cwd=tmp_path, env=env, check=True)
+        generate_lefthook_config(tmp_path, {"shell"}, TEMPLATES_DIR)
+        (tmp_path / "b.sh").write_text(BASH_UNFORMATTED)
+        (tmp_path / "z.sh").write_text(ZSH_UNFORMATTED)
+        subprocess.run(["git", "add", "-A"], cwd=tmp_path, env=env, check=True)
+        subprocess.run(["lefthook", "run", "pre-commit", "--all-files"], cwd=tmp_path, env=env, check=True)
+        assert (tmp_path / "b.sh").read_text() != BASH_UNFORMATTED
+        assert (tmp_path / "z.sh").read_text() == ZSH_UNFORMATTED
