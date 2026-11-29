@@ -75,7 +75,7 @@ describe('Nap Room', () => {
       expect(napNextWakeSummary(items, NOW)).toBe('next wakes Saturday at 09:00');
     });
 
-    test('counts overdue tabs, like the tab total beside it (L47)', () => {
+    test('counts overdue tabs, like the tab total beside it', () => {
       const tabs = (n) => Array.from({ length: n }, (_, i) => ({ url: `https://e.test/${i}` }));
       const items = [{ wakeAt: at(-3, 9), tabs: tabs(6) }, { wakeAt: at(1, 9), tabs: tabs(1) }];
       expect(napNextWakeSummary(items, NOW)).toBe('6 overdue · next wakes tomorrow at 09:00');
@@ -98,7 +98,7 @@ describe('Nap Room', () => {
       expect(napRowTitle(record)).toBe('Group "Research" (2 tabs)');
     });
 
-    test('a named group\'s title is its tab count: the chip carries the name (L49)', () => {
+    test('a named group\'s title is its tab count: the chip carries the name', () => {
       const record = { type: 'group', tabs: [{ url: 'a' }, { url: 'b' }], summary: 'Group "Research" (2 tabs)', group: { title: 'Research', color: 'blue' } };
       expect(napRowTitle(record)).toBe('2 tabs');
       expect(napGroupBadge(record)).toBe('Research');
@@ -108,13 +108,13 @@ describe('Nap Room', () => {
   describe('napBuildRow', () => {
     const record = (wakeAt) => ({ id: 'r', type: 'tab', summary: 'Quarterly planning', wakeAt, tabs: [{ url: 'https://docs.test/', title: 'Quarterly planning' }] });
 
-    test('Wake now\'s accessible name starts with its visible label (L45)', () => {
+    test('Wake now\'s accessible name starts with its visible label', () => {
       const wake = napBuildRow(record(at(1, 9)), NOW).querySelector('[data-action="wake"]');
       expect(wake.textContent).toBe('Wake now');
       expect(wake.getAttribute('aria-label')).toBe('Wake now: Quarterly planning');
     });
 
-    test('an overdue row shows its date as well as its clock; a coming one only the clock (L47)', () => {
+    test('an overdue row shows its date as well as its clock; a coming one only the clock', () => {
       const overdue = napBuildRow(record(new Date(2024, 0, 7, 9, 0).getTime()), NOW).querySelector('.nap-when').textContent;
       expect(overdue).toMatch(/\b7\b/);
       expect(overdue).toMatch(/Jan/);
@@ -123,7 +123,7 @@ describe('Nap Room', () => {
     });
   });
 
-  test('the page has a main landmark (L50)', () => {
+  test('the page has a main landmark', () => {
     const html = readFileSync(resolve(__dirname, '../src/nap-room.html'), 'utf8');
     expect(html).toContain('<main class="nap">');
   });

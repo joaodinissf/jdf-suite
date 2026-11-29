@@ -1,6 +1,6 @@
 // The `sender` Chrome passes to the worker's chrome.runtime.onMessage
 // listener, for each of Huddle's callers. The shapes follow what Chrome for
-// Testing 149 and 151 report (audit probe P2):
+// Testing 149 and 151 report:
 // - the toolbar popup has id, url and origin, but no tab and no frameId;
 // - an extension page open in a tab has its tab and frameId 0;
 // - a content script has the site's url and origin, its tab and frameId 0.

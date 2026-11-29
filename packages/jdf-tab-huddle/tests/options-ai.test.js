@@ -232,7 +232,7 @@ describe('Settings: AI section', () => {
     expect(sent('saveAiConfig')).toHaveLength(1);
   });
 
-  test('while OpenRouter checks a key, Settings says so until the answer (L54)', async () => {
+  test('while OpenRouter checks a key, Settings says so until the answer', async () => {
     loadSettingsPage({
       loadAiConfig: loadResponse(null),
       saveAiConfig: (m) => ({ success: true, config: { key: btoa(m.config.key), expiresAt: null } }),
@@ -256,7 +256,7 @@ describe('Settings: AI section', () => {
     }
   });
 
-  test('Save stays focusable while the key is checked, and a second press does nothing (L52)', async () => {
+  test('Save stays focusable while the key is checked, and a second press does nothing', async () => {
     loadSettingsPage({
       loadAiConfig: loadResponse(null),
       saveAiConfig: (m) => ({ success: true, config: { key: btoa(m.config.key), expiresAt: null } }),
@@ -283,7 +283,7 @@ describe('Settings: AI section', () => {
     expect($('aiSaveKey').hasAttribute('aria-disabled')).toBe(false);
   });
 
-  test('a key or model id error describes its field and marks it invalid, until it clears (L55)', async () => {
+  test('a key or model id error describes its field and marks it invalid, until it clears', async () => {
     loadSettingsPage({
       loadAiConfig: loadResponse(null),
       saveAiConfig: (m) => ({ success: true, config: { key: btoa(m.config.key), expiresAt: null } }),
@@ -316,7 +316,7 @@ describe('Settings: AI section', () => {
     expect(attrs('settingsKeyInput')).toEqual([null, null]);
   });
 
-  test('Keep, focused when the delete question appears, is described by the question (L53)', async () => {
+  test('Keep, focused when the delete question appears, is described by the question', async () => {
     loadSettingsPage({
       loadAiConfig: loadResponse({ key: btoa('sk-or-k'), model: 'm2', expiresAt: null, expiryDuration: null }),
     });
@@ -367,7 +367,7 @@ describe('Settings: AI section', () => {
     expect(sent('saveAiConfig')).toHaveLength(0);
   });
 
-  test('Enter in the model id field, the filter or the list saves the default model, once each (L51)', async () => {
+  test('Enter in the model id field, the filter or the list saves the default model, once each', async () => {
     loadSettingsPage({
       loadAiConfig: loadResponse({ key: btoa('sk-or-k'), model: 'm1', expiresAt: null, expiryDuration: null }),
       saveAiDefaultModel: (m) => ({ success: true, config: { key: btoa('sk-or-k'), model: m.model } }),
@@ -454,7 +454,7 @@ describe('Settings: a default the catalog no longer lists', () => {
   });
 });
 
-// L25: Settings contacts OpenRouter (the catalog the worker fetches for
+// Settings contacts OpenRouter (the catalog the worker fetches for
 // loadOpenRouterModels) only with a key on file, or once the model list is
 // used; PRODUCT.md says so.
 describe('Settings: the model catalog loads only when needed', () => {
@@ -480,7 +480,7 @@ describe('Settings: the model catalog loads only when needed', () => {
     expect(sent('loadOpenRouterModels')).toHaveLength(1);
   });
 
-  test('with no key, the recommended models show before the catalog, with nothing fetched (D4)', async () => {
+  test('with no key, the recommended models show before the catalog, with nothing fetched', async () => {
     loadSettingsPage({ loadAiConfig: { ...loadResponse(null), models: [{ id: 'm1', name: 'Model one' }] } });
     await flushPromises();
     await flushPromises();
@@ -512,7 +512,7 @@ describe('Settings: the model catalog loads only when needed', () => {
   });
 });
 
-// L24: the data-collection checkbox, on by default, saved with the model.
+// The data-collection checkbox, on by default, saved with the model.
 describe('Settings: don\'t use providers that train on my prompts', () => {
   beforeEach(() => {
     chrome.runtime.lastError = null;

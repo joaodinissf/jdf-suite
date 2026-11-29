@@ -149,8 +149,8 @@ describe('Popup: Wake / Discard / Undo report what happened', () => {
   });
 });
 
-// Keyboard focus survives the list being rebuilt (M12), and Undo has no time
-// limit: it stays until another button is pressed (D2).
+// Keyboard focus survives the list being rebuilt, and Undo has no time
+// limit: it stays until another button is pressed.
 describe('Popup: focus and Undo around Wake and Discard', () => {
   const item = (id) => ({ id, type: 'tab', summary: `${id} tab`, wakeAt: Date.now() + 3600000, tabs: [{ url: `https://${id}/` }] });
   const button = (id, action) => document.querySelector(`.snoozed-item[data-id="${id}"] [data-action="${action}"]`);
@@ -278,7 +278,7 @@ describe('Popup: snooze picker', () => {
     expect(rule).not.toContain('var(--ac-txt)');
   });
 
-  test('opening by hotkey focuses the chip, and the header is inert while picking (L39)', () => {
+  test('opening by hotkey focuses the chip, and the header is inert while picking', () => {
     expect(document.activeElement).toBe(document.body);
     openSnoozePicker('window');
     expect(document.activeElement.id).toBe('snoozeWindow');
@@ -417,7 +417,7 @@ describe('Nap room', () => {
 });
 
 // A record being woken says so, a failed read is never "nothing sleeping",
-// and Wake now can't be sent twice (L44, L46).
+// and Wake now can't be sent twice.
 describe('Popup: the sleeping list while tabs wake', () => {
   const item = (id, extra = {}) => ({
     id, type: 'tabs', summary: `${id} tabs`, wakeAt: Date.now() + 3600000,
@@ -573,8 +573,8 @@ describe('Nap room: loading, failures and waking', () => {
   });
 });
 
-// Keyboard focus survives the nap room being rebuilt (M10), and its Undo has
-// no time limit: it stays until its close mark or another button (M11). The
+// Keyboard focus survives the nap room being rebuilt, and its Undo has
+// no time limit: it stays until its close mark or another button. The
 // DOM is the real page's body.
 describe('Nap room: focus and Undo around Wake and Discard', () => {
   const napHtml = readFileSync(resolve(__dirname, '../src/nap-room.html'), 'utf8');

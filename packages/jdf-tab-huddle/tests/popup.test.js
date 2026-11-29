@@ -305,7 +305,7 @@ describe('Popup Script', () => {
     });
   });
 
-  test('the popup declares its language, like the other pages (M13)', () => {
+  test('the popup declares its language, like the other pages', () => {
     const html = readFileSync(resolve(__dirname, '../src/popup.html'), 'utf8');
     expect(html).toMatch(/<html lang="en">/);
   });
@@ -525,7 +525,7 @@ describe('Popup Script', () => {
   });
 });
 
-describe('Action results (UI review F2)', () => {
+describe('Action results', () => {
   test.each([
     ['sortCurrentWindow', { tabs: 14 }, 'Sorted 14 tabs'],
     ['sortCurrentWindow', { tabs: 1 }, 'Sorted 1 tab'],
@@ -577,7 +577,7 @@ describe('Action results (UI review F2)', () => {
   });
 });
 
-describe('Snooze picker is modal (UI review F4)', () => {
+describe('Snooze picker is modal', () => {
   test('opening it marks the popup as picking, closing it clears the mark', () => {
     document.body.innerHTML = `
       <div class="grp" id="snoozeSection">
