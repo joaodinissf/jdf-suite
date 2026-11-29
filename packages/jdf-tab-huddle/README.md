@@ -149,8 +149,8 @@ Open links as tabs is inspired by [linkclump](https://github.com/benblack86/link
 
 ```bash
 pnpm install           # Install dependencies
-pnpm test              # Run unit tests (1046 tests)
-pnpm test:e2e          # Run E2E tests (144 tests, requires Chromium)
+pnpm test              # Run unit tests
+pnpm test:e2e          # Run E2E tests (requires Chromium)
 pnpm run lint          # Run ESLint
 pnpm run validate      # Validate manifest.json
 pnpm run package       # Create extension zip
@@ -170,7 +170,7 @@ packages/jdf-tab-huddle/           # Inside the jdf-suite monorepo
 │   ├── popup.html / popup.js      # Extension popup UI
 │   ├── confirmation-dialog.*      # Split domains confirmation and result
 │   └── icons/                     # Extension icons
-├── tests/                         # Vitest unit tests (1046 tests in 22 files)
+├── tests/                         # Vitest unit tests
 │   ├── setup.js                   # Chrome API mock, page scripts loaded, dispatch() to the worker
 │   ├── senders.js                 # The sender each caller (popup, pages, content script) arrives with
 │   ├── routing.test.js            # Every worker action, routed from its real caller; refused from a content script
@@ -179,14 +179,13 @@ packages/jdf-tab-huddle/           # Inside the jdf-suite monorepo
 │   ├── snooze.test.js             # Snoozing and waking, through the worker's handlers
 │   ├── store-listing.test.js      # The manifest's description and icons, and store/ kept in step with them
 │   └── confirmation-dialog.test.js
-├── e2e/                           # Playwright E2E tests (144 tests)
+├── e2e/                           # Playwright E2E tests
 │   ├── playwright.config.js       # Playwright configuration
 │   ├── fixtures/extension.js      # Custom fixture loading extension into Chromium
 │   ├── helpers/                   # Tab management, popup interaction, assertions
-│   └── tests/                     # 20 spec files covering all features
+│   └── tests/                     # Spec files covering all features
 ├── store/                         # Chrome Web Store listing, privacy answers, reviewer notes, screenshots
 ├── docs/                          # Documentation
-├── .github/workflows/             # CI/CD (test, e2e, lint, build, release)
 ├── package.json
 └── eslint.config.js
 ```
@@ -194,7 +193,7 @@ packages/jdf-tab-huddle/           # Inside the jdf-suite monorepo
 ### Testing
 
 #### Unit tests (Vitest + jest-chrome shim)
-1046 tests across 22 files covering core logic with mocked Chrome APIs:
+Core logic with mocked Chrome APIs (test counts are in [docs/TESTS.MD](docs/TESTS.MD)):
 ```bash
 pnpm test                # Run all unit tests
 pnpm run test:coverage   # With coverage report
@@ -203,31 +202,31 @@ pnpm run test:coverage   # With coverage report
 `tests/routing.test.js` sends every action the service worker handles through its real `onMessage` listener, from the page that sends it (with the sender Chrome gives that page), and checks the reply and the Chrome call the handler makes. The dispatcher is an if/else chain on `message.action`, except the popup's logging message, which is keyed on `message.type`, and its first branch, the sender check: only Huddle's own pages (a sender `url` under `chrome-extension://<id>/`) may send anything but `clumpOpenUrls`, the one action the Open links as tabs content script (`content-clumper.js`) sends (the worker injects it into a page when Open links as tabs is started there). The test reads every branch of that chain from the source, fails on a branch it does not understand, and checks its table against the actions (and the logging message) found there and against what each page's scripts send; it also sends every row's message from the content script and expects `forbidden`. So a new worker action needs a row there. The test's `dispatch(message, sender)` (in `tests/setup.js`) resolves with the worker's reply, and fails when an action that replies later does not keep the channel open by returning `true`.
 
 #### E2E tests (Playwright + real Chromium)
-144 tests across 21 spec files that load the extension into a real browser:
+Spec files that load the extension into a real browser:
 
-| Spec File | Tests | Coverage |
-|---|---|---|
-| sort-current-window | 8 | Pinned tabs, groups, special URLs |
-| sort-all-windows | 4 | Multi-window, group preservation |
-| extract-domain | 7 | Cross-window extraction, pinned immunity |
-| extract-all-domains | 8 | Per-domain windows, confirmation dialog |
-| remove-duplicates-window | 9 | Same/cross-group dedup, pinned immunity |
-| remove-duplicates-all-windows | 4 | Per-window independent dedup |
-| remove-duplicates-globally | 7 | Cross-window dedup |
-| move-all-to-single-window | 7 | Consolidation, group recreation; Flat leaves no groups and sorts |
-| copy-all-tabs | 8 | Clipboard copy, window vs all-windows scope, group sections, feedback |
-| popup-ui | 9 | Mode switching, button visibility, no text below 10.5px but the key badges |
-| confirmation-dialog | 5 | Confirm/cancel flow, the result shown in the dialog, keyboard |
-| flatten-window | 3 | Ungrouping, pinned immunity |
-| split-view-compact | 3 | Compact then Expand; pinned/group runs, existing splits, no tab moves; Huddle up separates, deduplicates, sorts and pairs again (skips below Chrome 155) |
-| huddle-up | 3 | Huddle up in real Chrome: on 25 random windows per mode (pins, groups, Split Views, duplicates) the planned version ends exactly as Expand, Deduplicate and Compact done in turn, without falling back; a huddled 60-tab window is left alone, and three new tabs cost three moves (skips below Chrome 155) |
-| split-view-repair | 5 | Splits survive sort (both modes), merge and extract; a separated pair is not forced back together (skips below Chrome 155) |
-| keyboard | 4 | Popup hotkey dispatch |
-| open-links | 8 | On the shipped manifest, started through the toolbar button (DevTools `Extensions.triggerAction`): nothing opens until it is started; its hint; one plain drag opens 5 at once and ends it, so the next drag opens nothing; starting again re-arms it; over 25 links asks and opens the first 25; Escape cancels; a reload ends it; a page's own events open nothing; `chrome://` is refused; no site access and no `windows` permission |
-| snooze | 13 | Tab/window/group snooze, wake, alarms, edge cases; the Group button follows the active tab |
-| ai-flow | 26 | Organize with AI against a fake OpenRouter that answers CORS like the real one: Save key, the catalog and a run with no host permission, and an answer that fails the CORS check reads as a connection problem; runs, Apply, errors, the line under Organize and `data_collection: deny`; Claude Haiku 5.5 as the default, and a default saved as Haiku 4.5 kept; Settings with no key contacts OpenRouter only once the model list is used; only the organize page's window is sent, Apply never takes a tab from another window or unpins a tab, and Escape and Cmd/Ctrl+Enter in the proposal's fields |
-| trust-boundary | 2 | From the content script in a page where Open links as tabs was started: `storage.local` (the key) and `storage.sync` are refused; every action but `clumpOpenUrls` is forbidden and an organize port is closed |
-| settings | 1 | At 320 px the delete question keeps Delete and Keep side by side |
+| Spec File | Coverage |
+|---|---|
+| sort-current-window | Pinned tabs, groups, special URLs |
+| sort-all-windows | Multi-window, group preservation |
+| extract-domain | Cross-window extraction, pinned immunity |
+| extract-all-domains | Per-domain windows, confirmation dialog |
+| remove-duplicates-window | Same/cross-group dedup, pinned immunity |
+| remove-duplicates-all-windows | Per-window independent dedup |
+| remove-duplicates-globally | Cross-window dedup |
+| move-all-to-single-window | Consolidation, group recreation; Flat leaves no groups and sorts |
+| copy-all-tabs | Clipboard copy, window vs all-windows scope, group sections, feedback |
+| popup-ui | Mode switching, button visibility, no text below 10.5px but the key badges |
+| confirmation-dialog | Confirm/cancel flow, the result shown in the dialog, keyboard |
+| flatten-window | Ungrouping, pinned immunity |
+| split-view-compact | Compact then Expand; pinned/group runs, existing splits, no tab moves; Huddle up separates, deduplicates, sorts and pairs again (skips below Chrome 155) |
+| huddle-up | Huddle up in real Chrome: on 25 random windows per mode (pins, groups, Split Views, duplicates) the planned version ends exactly as Expand, Deduplicate and Compact done in turn, without falling back; a huddled 60-tab window is left alone, and three new tabs cost three moves (skips below Chrome 155) |
+| split-view-repair | Splits survive sort (both modes), merge and extract; a separated pair is not forced back together (skips below Chrome 155) |
+| keyboard | Popup hotkey dispatch |
+| open-links | On the shipped manifest, started through the toolbar button (DevTools `Extensions.triggerAction`): nothing opens until it is started; its hint; one plain drag opens 5 at once and ends it, so the next drag opens nothing; starting again re-arms it; over 25 links asks and opens the first 25; Escape cancels; a reload ends it; a page's own events open nothing; `chrome://` is refused; no site access and no `windows` permission |
+| snooze | Tab/window/group snooze, wake, alarms, edge cases; the Group button follows the active tab |
+| ai-flow | Organize with AI against a fake OpenRouter that answers CORS like the real one: Save key, the catalog and a run with no host permission, and an answer that fails the CORS check reads as a connection problem; runs, Apply, errors, the line under Organize and `data_collection: deny`; Claude Haiku 5.5 as the default, and a default saved as Haiku 4.5 kept; Settings with no key contacts OpenRouter only once the model list is used; only the organize page's window is sent, Apply never takes a tab from another window or unpins a tab, and Escape and Cmd/Ctrl+Enter in the proposal's fields |
+| trust-boundary | From the content script in a page where Open links as tabs was started: `storage.local` (the key) and `storage.sync` are refused; every action but `clumpOpenUrls` is forbidden and an organize port is closed |
+| settings | At 320 px the delete question keeps Delete and Keep side by side |
 
 ```bash
 pnpm test:e2e            # Run E2E tests (headless; HEADED=1 to watch)
@@ -235,7 +234,7 @@ pnpm test:e2e            # Run E2E tests (headless; HEADED=1 to watch)
 
 ### CI/CD
 
-CI lives at the monorepo root: [`.github/workflows/jdf-tab-huddle-ci.yml`](../../.github/workflows/jdf-tab-huddle-ci.yml) — two jobs on every PR touching this package: lint + Vitest unit tests + manifest validation, and the Playwright E2E suite in headless Chromium.
+CI lives at the monorepo root: [`.github/workflows/jdf-tab-huddle-ci.yml`](../../.github/workflows/jdf-tab-huddle-ci.yml) — two jobs on every pull request to `main`, and every push to `main`, that touches this package: lint + Vitest unit tests + manifest validation, and the Playwright E2E suite in headless Chromium.
 - **GitHub Release**: pushing a `jdf-tab-huddle-v*` tag runs [`.github/workflows/jdf-tab-huddle-release.yml`](../../.github/workflows/jdf-tab-huddle-release.yml), which tests, packages the extension zip and publishes the Release with this README's Version History entry as its notes.
 - **Release (CWS upload)**: manual, from v1.0.0 — tracked in [jdf-suite#7](https://github.com/joaodinissf/jdf-suite/issues/7). The listing text, the Privacy tab's answers, the reviewer notes and the screenshots are in [`store/`](store/README.md), with what to do by hand in the dashboard.
 

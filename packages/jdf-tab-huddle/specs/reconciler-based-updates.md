@@ -1,5 +1,7 @@
 # Reconciler-Based State Updates
 
+Proposal — not built. The one action that plans its changes this way is Huddle up, which works out its result from one read and changes only what differs (`planHuddleUp` in `src/background.js`); the other actions don't use a shared reconciler.
+
 ## Summary
 
 Replace the current "destroy and recreate" approach to tab organization with a **reconciler** that computes the minimal diff between the current browser state and the desired target state, then applies only the necessary changes. This dramatically reduces the number of Chrome API calls, avoids unnecessary tab flickering, and preserves user context (scroll position, form state, media playback) in tabs that don't need to move.
