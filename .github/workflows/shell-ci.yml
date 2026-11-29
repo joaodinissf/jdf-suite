@@ -1,0 +1,76 @@
+name: Shell CI
+on:
+  push:
+    branches: [main]
+    paths:
+    - '**.sh'
+    - '**.zsh'
+    - packages/jdf-skill-library/**
+    - packages/jdf-keepalive/**
+    - packages/jdf-stt-app/Tests/fixtures/fake-jdf-stt
+    - .github/workflows/shell-ci.yml
+  pull_request:
+    branches: [main]
+    paths:
+    - '**.sh'
+    - '**.zsh'
+    - packages/jdf-skill-library/**
+    - packages/jdf-keepalive/**
+    - packages/jdf-stt-app/Tests/fixtures/fake-jdf-stt
+    - .github/workflows/shell-ci.yml
+
+permissions:
+  contents: read
+
+env:
+  SHELLCHECK_VERSION: v0.11.0
+  SHELLCHECK_SHA256: 339b930feb1ea764467013cc1f72d09cd6b869ebf1013296ba9055ab2ffbd26f # darwin.aarch64.tar.gz
+  SHFMT_VERSION: v3.14.1
+  SHFMT_SHA256: b7c872db63553ccffc7253aba3ed7d4885a27d83f1ba567b1138c6315a5847e5 # darwin_arm64
+
+jobs:
+  shell:
+    name: zsh + bash scripts (macOS)
+    runs-on: macos-latest
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+    - name: Find scripts by shebang
+      # jdf-hooks' example_files are deliberately badly formatted fixtures.
+      run: |
+        by_shebang() {
+          # shellcheck disable=SC2016  # $0 in the awk program is awk's
+          git ls-files -z | xargs -0 awk -v re="^#!.*$1" \
+            'FNR == 1 && $0 ~ re && FILENAME !~ /^packages\/jdf-hooks\/tests\/integration\/example_files\// { print FILENAME } { nextfile }'
+        }
+        echo "ZSH_SCRIPTS=$(by_shebang zsh | tr '\n' ' ')" >> "$GITHUB_ENV"
+        echo "BASH_SCRIPTS=$(by_shebang bash | tr '\n' ' ')" >> "$GITHUB_ENV"
+    - name: zsh -n
+      run: for f in $ZSH_SCRIPTS; do echo "$f"; zsh -n "$f"; done
+    - name: Install shellcheck and shfmt (pinned, sha256-checked)
+      working-directory: ${{ runner.temp }}
+      run: |
+        curl -fsSL --retry 3 -o shellcheck.tar.gz \
+          "https://github.com/koalaman/shellcheck/releases/download/$SHELLCHECK_VERSION/shellcheck-$SHELLCHECK_VERSION.darwin.aarch64.tar.gz"
+        curl -fsSL --retry 3 -o shfmt \
+          "https://github.com/mvdan/sh/releases/download/$SHFMT_VERSION/shfmt_${SHFMT_VERSION}_darwin_arm64"
+        shasum -a 256 -c <<EOF
+        $SHELLCHECK_SHA256  shellcheck.tar.gz
+        $SHFMT_SHA256  shfmt
+        EOF
+        mkdir bin
+        tar -xzf shellcheck.tar.gz
+        mv "shellcheck-$SHELLCHECK_VERSION/shellcheck" shfmt bin/
+        chmod +x bin/shfmt
+        echo "$PWD/bin" >> "$GITHUB_PATH"
+    - name: shellcheck
+      run: echo "$BASH_SCRIPTS" | xargs shellcheck
+    - name: shfmt
+      run: echo "$BASH_SCRIPTS" | xargs shfmt -d -s -i 2
+    - name: swiftc -typecheck nudge.swift
+      run: swiftc -typecheck packages/jdf-keepalive/nudge.swift
+    - name: jdf-skill-library tests
+      run: zsh packages/jdf-skill-library/tests/test.zsh
+    - name: jdf-keepalive tests
+      run: packages/jdf-keepalive/test.sh
