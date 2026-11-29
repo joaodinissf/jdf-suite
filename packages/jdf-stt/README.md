@@ -409,7 +409,7 @@ From the repository root or this directory:
 ```sh
 uv sync --package jdf-stt --extra mcp
 uv run --package jdf-stt --extra mcp pytest            # unit tests, with fake whisper-cli and ffmpeg
-uv run --package jdf-stt ruff check && uv run --package jdf-stt ruff format --check
+uv run --group lint ruff check && uv run --group lint ruff format --check
 ```
 
 Real runs use a real model and macOS `say` for speech. They are skipped unless asked for:

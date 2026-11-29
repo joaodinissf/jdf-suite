@@ -15,3 +15,42 @@ exclude = ["packages/jdf-tab-huddle", "packages/jdf-stt-app", "packages/jdf-skil
 # per-package exclude must be repeated here. See packages/jdf-hooks/pyproject.toml.
 [tool.ty.src]
 exclude = ["packages/jdf-hooks/tests/integration/example_files/"]
+
+# Lint tooling for the whole workspace (CI: .github/workflows/python-lint.yml).
+# Exact pins; bump by hand (>= 3 days old, see exclude-newer above).
+[dependency-groups]
+lint = ["ruff==0.15.11", "ty==0.0.81"]
+
+# Shared Ruff config. Python packages extend it with
+# `[tool.ruff] extend = "../../pyproject.toml"` and keep only their own
+# excludes/includes and per-file-ignores.
+[tool.ruff]
+line-length = 120
+target-version = "py314"
+
+[tool.ruff.lint]
+select = [
+  "E",   # pycodestyle errors
+  "F",   # Pyflakes
+  "W",   # pycodestyle warnings
+  "I",   # isort
+  "N",   # pep8-naming
+  "UP",  # pyupgrade
+  "B",   # flake8-bugbear
+  "C4",  # flake8-comprehensions
+  "SIM", # flake8-simplify
+  "PLC", # Pylint Convention
+  "PLE", # Pylint Error
+  "PLR", # Pylint Refactor
+  "PLW", # Pylint Warning
+]
+ignore = [
+  "PLR0913", # Too many arguments - sometimes necessary
+  "PLR2004", # Magic value comparison - sometimes clearer
+]
+
+[tool.ruff.lint.pylint]
+max-args = 8
+max-branches = 15
+max-returns = 6
+max-statements = 50
