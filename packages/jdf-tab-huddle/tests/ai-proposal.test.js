@@ -594,7 +594,7 @@ describe('a reload', () => {
   });
 });
 
-// L21: what Organize sends, and to whom, under its button, every time the
+// What Organize sends, and to whom, under its button, every time the
 // form is on screen, naming the model the next run uses (never a provider:
 // OpenRouter picks it).
 describe('the line under Organize', () => {
@@ -805,7 +805,7 @@ describe('the proposal', () => {
     expect(follows & window.Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  // L23: Chrome's cached icon through the _favicon API, never the page's own
+  // Chrome's cached icon through the _favicon API, never the page's own
   // icon URL (which would tell the site, with its cookies, about the review).
   test('tab icons come from Chrome\'s favicon cache, not the site', async () => {
     loadPage();

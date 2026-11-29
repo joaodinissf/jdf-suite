@@ -430,7 +430,7 @@ describe('Popup keyboard shortcuts (redesigned DOM)', () => {
     });
   });
 
-  test('in the real popup, I opens Settings (L41)', () => {
+  test('in the real popup, I opens Settings', () => {
     const html = readFileSync(resolve(__dirname, '../src/popup.html'), 'utf8');
     document.body.innerHTML = html.match(/<body>([\s\S]*)<\/body>/)[1];
     expect(buildHotkeyMap().get('i')?.id).toBe('openOptions');

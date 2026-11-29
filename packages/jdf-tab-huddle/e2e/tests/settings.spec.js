@@ -7,7 +7,7 @@ import { installFakeOpenRouter, GOOD_KEY } from '../helpers/fake-openrouter.js';
 
 test.use({ extraArgs: ['--host-resolver-rules=MAP openrouter.ai ~NOTFOUND'] });
 
-test('at 320 px the delete question keeps Delete and Keep side by side (L57)', async ({ context, sw, extensionId }) => {
+test('at 320 px the delete question keeps Delete and Keep side by side', async ({ context, sw, extensionId }) => {
   await installFakeOpenRouter(context);
   await sw.evaluate(async (key) => {
     await chrome.storage.local.set({

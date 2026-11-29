@@ -2,8 +2,8 @@
 console.log('Huddle service worker starting...');
 
 // Only Huddle's own pages and this worker may read its storage, not the link
-// clumper's content script in the pages where Open links as tabs was started
-// (L10): storage.local holds the OpenRouter key, and the clumper needs no
+// clumper's content script in the pages where Open links as tabs was started,
+// because storage.local holds the OpenRouter key, and the clumper needs no
 // storage at all. Called on every worker start, so it never depends on an
 // install event having run.
 for (const [name, area] of [['local', chrome.storage.local], ['sync', chrome.storage.sync]]) {
@@ -1533,7 +1533,7 @@ async function handleClumpOpenUrls(message, sender, sendResponse) {
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   // Huddle's own pages may send every action; the link clumper's content
   // script, which runs in the web pages where Open links as tabs was started,
-  // only clumpOpenUrls (L11).
+  // only clumpOpenUrls.
   if (!fromExtensionPage(sender) && message.action !== 'clumpOpenUrls') {
     sendResponse({ success: false, error: 'forbidden' });
   } else if (message.type === 'log') {

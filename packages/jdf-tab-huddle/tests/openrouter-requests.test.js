@@ -134,7 +134,7 @@ describe('the request follows the model\'s catalog capabilities', () => {
   });
 });
 
-// L24: with Settings' "Don't use providers that train on my prompts" on (the
+// With Settings' "Don't use providers that train on my prompts" on (the
 // default), every request asks OpenRouter to skip providers that train on
 // prompts; a refusal for that names the setting.
 // OpenRouter's own texts (2026-10-04): with the request's deny, and from the

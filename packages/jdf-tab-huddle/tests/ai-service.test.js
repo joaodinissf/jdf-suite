@@ -50,7 +50,7 @@ describe('AI Service - stripQueryParams', () => {
     expect(stripQueryParams('not-a-url')).toBe('not-a-url');
   });
 
-  // L22: a data: address is the whole document, a blob: one an id, and a
+  // A data: address is the whole document, a blob: one an id, and a
   // file: one a local path with the user's name in it.
   test('data: keeps only its MIME type', () => {
     expect(stripQueryParams('data:text/html,<title>Draft</title><p>PRIVATE-NOTE-BODY</p>')).toBe('data:text/html');
