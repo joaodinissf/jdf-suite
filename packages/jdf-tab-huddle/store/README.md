@@ -13,17 +13,16 @@ Everything the Chrome Web Store Developer Dashboard asks for, ready to review an
 
 ## What you do by hand in the dashboard
 
-1. **Change the manifest's name** to `Huddle — tab organizer` in the v1.0.0 version-bump PR, since the store takes its title from the manifest (see [listing.md](listing.md#title-huddle--tab-organizer) for what else changes with it). Then build the zip with `pnpm run package` or take it from the GitHub Release.
+1. **Build the zip** with `pnpm run package`, or take it from the GitHub Release. Its manifest's name is the store title (see [listing.md](listing.md#title-huddle--tab-organizer)).
 2. **Developer account**: register (one-time fee), verify the contact email, and fill in the publisher name and, if the dashboard asks, the trader declaration.
 3. **New item**: upload the v1.0.0 zip.
 4. **Store listing**: paste the description, pick the category and language, upload the store icon, the five screenshots in order and the small promo tile, and fill in the homepage and support URLs ([listing.md](listing.md)).
    - **Video**: the listing page says a YouTube video is required, but the images page lists only the icon, a small promo tile and one screenshot as mandatory. Leave it empty; record a short video only if the dashboard refuses to submit without one.
    - **Official URL**: only if you verify `joaof.eu` in Google Search Console first.
-5. **Privacy**: paste the single purpose and each permission's justification, answer No to remote code, tick the data categories and the three certifications, and enter the policy URL ([privacy-practices.md](privacy-practices.md)). **Decide Website content and User activity first** (the note in that file).
+5. **Privacy**: paste the single purpose and each permission's justification, answer No to remote code, tick the data categories and the three certifications, and enter the policy URL ([privacy-practices.md](privacy-practices.md)).
 6. **Test instructions**: paste [reviewer-notes.md](reviewer-notes.md)'s block.
 7. **Distribution**: free, all regions, visibility **Unlisted** for the first release.
-8. **Submit for review**, then, once it's published, install from the store and run the manual checklist in the release PR on the store copy (its extension ID differs from an unpacked one, see the README's "Moving from an unpacked copy").
-9. **After publishing**: add the store link to the README's Install section and the privacy policy.
+8. **Submit for review**, then, once it's published, install from the store and try it on the store copy (its extension ID differs from an unpacked one, see the README's "Moving from an unpacked copy").
 
 ## The store's requirements, as checked on 10 October 2026
 
@@ -53,7 +52,7 @@ What the documentation doesn't say, so check it in the dashboard:
 
 ## The screenshots
 
-[`screenshots/make-screenshots.mjs`](screenshots/make-screenshots.mjs) makes them from this checkout's `src/`, so run it again whenever the interface changes:
+[`screenshots/make-screenshots.mjs`](screenshots/make-screenshots.mjs) makes them from `src/`, so run it again whenever the interface changes:
 
 ```bash
 cd packages/jdf-tab-huddle
