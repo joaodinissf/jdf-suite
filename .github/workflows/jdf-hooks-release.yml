@@ -2,6 +2,7 @@ name: jdf-hooks Release
 on:
   push:
     tags: ['jdf-hooks-v*']
+permissions: {}
 jobs:
   release:
     runs-on: ubuntu-latest
