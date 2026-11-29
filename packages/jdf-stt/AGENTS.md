@@ -16,7 +16,7 @@ A private, local dictation and transcription CLI for the Mac. One engine slot (w
   fallback.
 - **Zero runtime dependencies.** Stdlib only; external programs run as subprocesses through
   `procs.run`. The MCP SDK is the optional `mcp` extra and is imported lazily.
-- **Tooling:** uv and ruff (`uv run --package jdf-stt ruff check`, `ruff format`). No pip, no black.
+- **Tooling:** uv and ruff (`uv run --group lint ruff check`, `ruff format`; shared config in the root `pyproject.toml`). No pip, no black.
 - Simplest correct design; no machinery for sub-second edge cases.
 
 ## How it fits together
