@@ -69,7 +69,7 @@ describe('Settings: Open links as tabs', () => {
   it('the help line names the shortcut Chrome has bound, and says one drag opens the links', () => {
     global.showOpenLinksShortcut();
     expect(document.getElementById('openLinksHelp').textContent.replace(/\s+/g, ' ')).toBe(
-      "Start it on a page with ⌥⇧L or the popup's Open links as tabs, then drag a box over the links. They open as tabs and the page goes back to normal; Esc cancels.");
+      "Start it on a page from the popup: open Huddle and press K, or start it in one go with ⌥⇧L. Then drag a box over the links. They open as tabs and the page goes back to normal; Esc cancels.");
     expect(document.querySelector('#openLinksShortcut kbd').textContent).toBe('⌥⇧L');
   });
 

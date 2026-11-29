@@ -48,7 +48,7 @@ Every action works in one of two modes, chosen at the top of the popup:
 
 ### Open several links as tabs at once
 
-- **Start it on a page** with **⌥⇧L** (Alt+Shift+L elsewhere, Alt+Shift+K on ChromeOS; rebind at `chrome://extensions/shortcuts`) or the popup's **Open links as tabs** (hotkey **K**), which closes the popup. The pointer becomes a crosshair, and a hint at the bottom of the page says to drag.
+- **Start it on a page** from the popup: open Huddle with **⌥⇧U** and press **K** (**Open links as tabs**), which closes the popup. Or start it in one go with **⌥⇧L** (Alt+Shift+L elsewhere, Alt+Shift+K on ChromeOS; rebind either at `chrome://extensions/shortcuts`). The pointer becomes a crosshair, and a hint at the bottom of the page says to drag.
 - Then drag a rectangle over any set of links. No key to hold.
 - On release, every selected web (http or https) link opens in a new background tab next to the current one, in page order, with duplicates left out.
 - Up to 10 links open at once; for 11 to 25 the browser asks first, and above 25 it offers the first 25.

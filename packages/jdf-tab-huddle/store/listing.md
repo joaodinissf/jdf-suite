@@ -40,7 +40,7 @@ Snooze tabs until later
 • The nap room lists everything that's sleeping, with Wake now and Discard (which you can undo).
 
 Open links as tabs
-• On a page full of links, press Alt+Shift+L (or the popup's Open links as tabs), then drag a box over the links you want. They open as tabs next to the current one, and the page goes back to normal.
+• On a page full of links, open Huddle with Alt+Shift+U and press K (or press Alt+Shift+L to start it in one go), then drag a box over the links you want. They open as tabs next to the current one, and the page goes back to normal.
 • Huddle starts it only when you ask, only in that one tab, and it stops when the page reloads or you leave it. Huddle has no access to any other site.
 
 Suggest groups with AI (optional)
