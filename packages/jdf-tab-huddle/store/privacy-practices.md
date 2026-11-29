@@ -98,7 +98,7 @@ What Huddle collects or handles, in the dashboard's categories. The store counts
 | User activity | **Yes** | Disclosed for caution: on a page where you start Open links as tabs, Huddle watches its key and your mouse drag, on your computer, only to draw the selection and open the links you select. Nothing is recorded, stored or transmitted. |
 | Website content | **Yes** | Disclosed for caution: the Open links as tabs script reads the addresses (hyperlinks) of the links inside the rectangle you drag, on your computer, to open them as tabs. It reads no text, images or other page content, and nothing is stored or transmitted. |
 
-> **Website content and User activity: Yes, decided by the maintainer on 2026-10-10.** The dashboard's examples include hyperlinks (content) and mouse position and keystrokes (activity). Huddle's processing is local and transient, but over-disclosing costs nothing while an under-disclosure can lead to rejection, so both are ticked and justified as above.
+> **Why Website content and User activity are Yes.** The dashboard's examples include hyperlinks (content) and mouse position and keystrokes (activity). Huddle's processing is local and transient, but over-disclosing costs nothing while an under-disclosure can lead to rejection, so both are ticked and justified as above.
 
 ### Certifications
 
