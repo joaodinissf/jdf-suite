@@ -2685,6 +2685,9 @@ async function huddleUpFromPlan(windowId, respectGroups) {
     && after.every(tab => tab.groupId === groupBefore.get(tab.id));
   if (!asPlanned) {
     console.warn('[Huddle] The window did not end as planned, so Huddle up does it step by step');
+    // A tab that can't go back in its group (Chrome deleted the group when a
+    // move emptied it) counts as a failure, so the popup reports it.
+    let repairFailed = 0;
     for (const tab of after) {
       const groupId = groupBefore.get(tab.id);
       if (groupId === undefined || tab.groupId === groupId) continue;
@@ -2692,10 +2695,12 @@ async function huddleUpFromPlan(windowId, respectGroups) {
         if (groupId === chrome.tabGroups.TAB_GROUP_ID_NONE) await chrome.tabs.ungroup(tab.id);
         else await chrome.tabs.group({ groupId, tabIds: [tab.id] });
       } catch (error) {
+        repairFailed++;
         console.error('[Huddle] Could not put a tab back in its group', tab.id, error);
       }
     }
-    return { ...(await huddleUpStepByStep(windowId, respectGroups)), removed: plan.remove.length };
+    const stepByStep = await huddleUpStepByStep(windowId, respectGroups);
+    return { ...stepByStep, removed: plan.remove.length, failed: stepByStep.failed + repairFailed };
   }
 
   // Separate any split that isn't planned, then make the planned pairs that
@@ -2730,19 +2735,36 @@ async function huddleUpFromPlan(windowId, respectGroups) {
   return { removed: plan.remove.length, paired, failed, sortFailed: false };
 }
 
+// One Huddle up per window at a time. A second one for the same window (from
+// a popup reopened during a long run, say) waits for the one running, then
+// runs on the window as that one left it; two at once would undo each
+// other's moves and splits.
+const huddleUpRuns = new Map(); // windowId -> the latest run's promise
+
+function oneHuddleUpAtATime(windowId, run) {
+  const previous = huddleUpRuns.get(windowId) || Promise.resolve();
+  const next = previous.catch(() => {}).then(run);
+  huddleUpRuns.set(windowId, next);
+  const forget = () => { if (huddleUpRuns.get(windowId) === next) huddleUpRuns.delete(windowId); };
+  next.then(forget, forget);
+  return next;
+}
+
 async function handleHuddleUpWindow(windowId, respectGroups = true, sendResponse) {
   try {
     if (!splitWriteSupported()) {
       sendResponse({ success: false, error: 'unsupported' });
       return;
     }
-    const tabs = await popupWindowTabs(windowId);
-    // Flat mode on a window with groups: Sort's single batch move leaves the
-    // tabs' groups to Chrome, so the result can't be planned.
-    const plannable = respectGroups || tabs.every(tab => tab.groupId === chrome.tabGroups.TAB_GROUP_ID_NONE);
-    const result = plannable
-      ? await huddleUpFromPlan(windowId, respectGroups)
-      : await huddleUpStepByStep(windowId, respectGroups);
+    const result = await oneHuddleUpAtATime(popupWindowId(windowId), async () => {
+      const tabs = await popupWindowTabs(windowId);
+      // Flat mode on a window with groups: Sort's single batch move leaves
+      // the tabs' groups to Chrome, so the result can't be planned.
+      const plannable = respectGroups || tabs.every(tab => tab.groupId === chrome.tabGroups.TAB_GROUP_ID_NONE);
+      return plannable
+        ? huddleUpFromPlan(windowId, respectGroups)
+        : huddleUpStepByStep(windowId, respectGroups);
+    });
     sendResponse({ success: true, ...result });
   } catch (error) {
     console.error('[Huddle] Error in huddleUpWindow:', error);

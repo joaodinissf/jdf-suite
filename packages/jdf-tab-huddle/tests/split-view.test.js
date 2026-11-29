@@ -369,7 +369,13 @@ function fakeStrip(spec) {
   // page, pinned state, group, and the page of the tab it is split with.
   const snapshot = () => tabs.map((t) => [t.url, t.pinned, t.groupId,
     t.splitViewId === -1 ? null : tabs.find(o => o !== t && o.splitViewId === t.splitViewId)?.url ?? null]);
-  return { api, log, snapshot, tabs: () => tabs };
+  // A tab some other code opens mid-run, at index at (default: the end).
+  const addTab = (t, at = tabs.length) => {
+    const id = Math.max(0, ...tabs.map(x => x.id)) + 1;
+    tabs.splice(at, 0, { id, windowId: 1, pinned: false, groupId: -1, splitViewId: -1, ...t });
+    return id;
+  };
+  return { api, log, snapshot, addTab, tabs: () => tabs };
 }
 
 function useStrip(strip) {
@@ -492,6 +498,96 @@ describe('Huddle up', () => {
     chrome.tabs.createSplit.mockRejectedValueOnce(new Error('tab closed'));
     const result = await withTimers(huddleUpFromPlan(1, true));
     expect(result).toEqual(expect.objectContaining({ removed: 0, failed: 1, paired: 1 }));
+  });
+
+  // Tabs another extension or a script opens while Huddle up runs.
+  describe('while other tabs open or a second Huddle up starts', () => {
+    const urls = ['m', 'c', 'k', 'a', 'x', 'b', 'q', 'd'].map(u => ({ url: `https://${u}.test/` }));
+    const pages = (strip) => strip.tabs().map(t => t.url);
+
+    test('tabs opened during its moves are sorted and paired with the rest', async () => {
+      const strip = fakeStrip(urls);
+      useStrip(strip);
+      const move = strip.api.move;
+      let opened = false;
+      chrome.tabs.move = vi.fn(async (ids, options) => {
+        await move(ids, options);
+        if (!opened) {
+          opened = true;
+          for (const u of ['n1', 'n2', 'n3']) strip.addTab({ url: `https://${u}.test/` });
+        }
+      });
+      const result = await withTimers(huddleUpFromPlan(1, true));
+      expect(pages(strip)).toEqual([...pages(strip)].sort());
+      expect(pages(strip)).toHaveLength(11);
+      expect(result).toEqual(expect.objectContaining({ failed: 0, paired: 5 }));
+    });
+
+    test('a tab opened between a planned pair while it pairs is reported, not silent', async () => {
+      const strip = fakeStrip(urls);
+      useStrip(strip);
+      const createSplit = strip.api.createSplit;
+      let opened = false;
+      chrome.tabs.createSplit = vi.fn(async (pair) => {
+        if (!opened) {
+          opened = true;
+          strip.addTab({ url: 'https://z.test/' }, 3);
+        }
+        return createSplit(pair);
+      });
+      const result = await withTimers(huddleUpFromPlan(1, true));
+      expect(result.failed).toBeGreaterThan(0);
+    });
+
+    test('a tab it cannot put back in its group counts as a failure', async () => {
+      const strip = fakeStrip(urls.map((t, i) => ({ ...t, groupId: i < 4 ? 3 : -1 })));
+      useStrip(strip);
+      const move = strip.api.move;
+      let migrated = false;
+      chrome.tabs.move = vi.fn(async (ids, options) => {
+        await move(ids, options);
+        // Chrome moves a tab into the neighbouring group and deletes its old one.
+        if (!migrated) {
+          migrated = true;
+          strip.tabs().find(t => t.groupId === -1).groupId = 3;
+        }
+      });
+      chrome.tabs.ungroup.mockRejectedValueOnce(new Error('No group'));
+      const result = await withTimers(huddleUpFromPlan(1, true));
+      expect(chrome.tabs.ungroup).toHaveBeenCalled();
+      expect(result.failed).toBeGreaterThan(0);
+    });
+
+    test('a second Huddle up on the same window waits for the first, then finds nothing to do', async () => {
+      const strip = fakeStrip(urls);
+      useStrip(strip);
+      let logWhenFirstDone = null;
+      const first = vi.fn(() => { logWhenFirstDone = strip.log.length; });
+      const second = vi.fn();
+      await withTimers(Promise.all([handleHuddleUpWindow(1, true, first), handleHuddleUpWindow(1, true, second)]));
+      expect(first).toHaveBeenCalledWith(expect.objectContaining({ success: true, failed: 0 }));
+      expect(second).toHaveBeenCalledWith(expect.objectContaining({ success: true, failed: 0, removed: 0 }));
+      expect(strip.log.length).toBe(logWhenFirstDone);
+      expect(pages(strip)).toEqual([...pages(strip)].sort());
+    });
+
+    test('Huddle ups on two different windows do not wait for each other', async () => {
+      const strip = fakeStrip(urls);
+      useStrip(strip);
+      const query = strip.api.query;
+      let release = null;
+      chrome.tabs.query = vi.fn((q) => {
+        if (q && q.windowId === 1 && !release) return new Promise(r => { release = () => r(query(q)); });
+        return query(q);
+      });
+      const one = handleHuddleUpWindow(1, true, vi.fn());
+      const two = handleHuddleUpWindow(2, true, vi.fn());
+      await vi.advanceTimersByTimeAsync(0);
+      // Window 1's run is still waiting on Chrome, and window 2's has started.
+      expect(chrome.tabs.query).toHaveBeenCalledWith({ windowId: 2 });
+      release();
+      await withTimers(Promise.all([one, two]));
+    });
   });
 
   test('Flat mode on a window with groups takes the step-by-step path', async () => {
