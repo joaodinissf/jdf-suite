@@ -540,7 +540,7 @@ describe('the trust boundary', () => {
 // Which tabs each Deduplicate closes, in the fake browser plus: window 1 gains
 // an ungrouped b.test (16), window 2 gains a.test (22) and b.test (23). In
 // Groups mode a URL repeats only within one group (ungrouped counts as one);
-// "this window" and "each window" never compare across windows (L82).
+// "this window" and "each window" never compare across windows.
 describe('which tabs Deduplicate closes', () => {
   beforeEach(() => {
     installFakeBrowser();
@@ -571,7 +571,7 @@ describe('which tabs Deduplicate closes', () => {
   });
 
   // With "Allow in Incognito" on: a page open in a regular and an incognito
-  // window is not a duplicate; repeats within incognito windows still are (L14).
+  // window is not a duplicate; repeats within incognito windows still are.
   test.each([
     [true, [13, 22, 23, 32]],
     [false, [13, 16, 22, 23, 32]],

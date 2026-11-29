@@ -172,7 +172,7 @@ describe('An action already running is not started again', () => {
     held.forEach((h) => h.callback({ success: true }));
   });
 
-  test('the running action\'s button is aria-busy until the reply, and dims (L40)', () => {
+  test('the running action\'s button is aria-busy until the reply, and dims', () => {
     document.body.insertAdjacentHTML('beforeend',
       '<button id="moveAllToSingleWindow" class="btn" data-action="moveAllToSingleWindow">Merge windows</button>');
     const button = document.getElementById('moveAllToSingleWindow');
@@ -257,7 +257,7 @@ describe('Toasts stay readable and off the footer', () => {
 
   test('the page reserves space at the bottom while a toast shows', () => {
     expect(cssRule('body.has-toast')).toMatch(/padding-bottom/);
-    // ...and keyboard focus scrolls a control clear of it, toast inset included (L37).
+    // ...and keyboard focus scrolls a control clear of it, toast inset included.
     expect(cssRule('html:has(body.has-toast)')).toMatch(/scroll-padding-bottom:\s*calc\(var\(--toast-space,\s*34px\)\s*\+\s*10px\)/);
     vi.useFakeTimers();
     try {

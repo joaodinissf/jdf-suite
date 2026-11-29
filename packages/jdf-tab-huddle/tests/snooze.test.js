@@ -833,7 +833,7 @@ describe('Tab Snoozing', () => {
     });
   });
 
-  describe('where a wake opens (M6, L13)', () => {
+  describe('where a wake opens', () => {
     const twoTabs = (id) => ({
       id, type: 'tabs', summary: '2 selected tabs', wakeAt: at(4, 9), preset: 'tomorrow', windowId: 1,
       tabs: [
@@ -1311,7 +1311,7 @@ describe('Tab Snoozing', () => {
       expect(chrome.alarms.create).not.toHaveBeenCalledWith('snooze:live', expect.anything());
     });
 
-    test('wakes past-due records one at a time: none leaves storage before its own tabs are open (M2)', async () => {
+    test('wakes past-due records one at a time: none leaves storage before its own tabs are open', async () => {
       const now = Date.now();
       const mkPast = (id) => ({
         id, type: 'tab', summary: id, wakeAt: now - 1000, preset: 'tomorrow',
@@ -1363,7 +1363,7 @@ describe('Tab Snoozing', () => {
     });
   });
 
-  // M1: a record stays in storage until its tabs are open. A wake cut short
+  // A record stays in storage until its tabs are open. A wake cut short
   // is simply done again from scratch; a re-run may open a tab twice, but
   // never loses one.
   describe('a wake cut short is done again', () => {
@@ -1472,7 +1472,7 @@ describe('Tab Snoozing', () => {
 
   });
 
-  describe('a failed read of the sleeping list (L67)', () => {
+  describe('a failed read of the sleeping list', () => {
     const earlier = {
       id: 'kept', type: 'tab', summary: 'Kept', wakeAt: at(9, 9), preset: 'tomorrow',
       windowId: 1, tabs: [{ url: 'https://kept.example/', title: 'Kept', pinned: false, index: 0 }],
@@ -1563,7 +1563,7 @@ describe('Tab Snoozing', () => {
     });
   });
 
-  describe('the AI key alarm on worker start (L12)', () => {
+  describe('the AI key alarm on worker start', () => {
     test('a key with a deadline and no alarm gets its alarm back', async () => {
       const expiresAt = Date.now() + 3600000;
       useMemoryStore({ aiConfig: { key: btoa('sk-or-test'), expiresAt, expiryDuration: 3600000, model: 'm' } });

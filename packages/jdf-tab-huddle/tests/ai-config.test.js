@@ -108,7 +108,7 @@ describe('createKeyForm', () => {
     expect(input.type).toBe('password');
   });
 
-  test('the show toggle keeps its name; only aria-pressed changes (L56)', () => {
+  test('the show toggle keeps its name; only aria-pressed changes', () => {
     const toggle = document.querySelector('.key-toggle');
     expect(toggle.getAttribute('aria-label')).toBe('Show key');
     toggle.click();
@@ -170,7 +170,7 @@ describe('createKeyForm', () => {
     expect((await form.collect()).error).toMatch(/HTTP 503/);
   });
 
-  test('a check OpenRouter never answers gives up after 15 s, as a connection failure (M14)', async () => {
+  test('a check OpenRouter never answers gives up after 15 s, as a connection failure', async () => {
     vi.useFakeTimers();
     // AbortSignal.timeout runs on the platform's own timer, which fake timers
     // do not reach: this one aborts the same way, on the faked clock.
@@ -343,7 +343,7 @@ describe('createModelPicker', () => {
     expect(onChange).toHaveBeenLastCalledWith('m2');
   });
 
-  test('while the catalog loads, the chosen model gets no warning (L58)', async () => {
+  test('while the catalog loads, the chosen model gets no warning', async () => {
     let answer;
     chrome.runtime.sendMessage.mockImplementation((message, cb) => { answer = () => cb(catalog); });
     picker.setModelId('m1');
