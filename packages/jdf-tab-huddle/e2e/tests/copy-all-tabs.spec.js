@@ -141,10 +141,12 @@ test('65: Copy this window excludes tabs from other windows', async ({ sw, conte
   await sleep(300);
 
   const popup = await openPopup(context, extensionId);
+  // Sent as the popup sends it: with the popup's own window.
   const text = await popup.evaluate(async () => {
+    const { id: windowId } = await chrome.windows.getCurrent();
     return new Promise((resolve) => {
       chrome.runtime.sendMessage(
-        { action: 'copyTabs', respectGroups: true, scope: 'window' },
+        { action: 'copyTabs', respectGroups: true, scope: 'window', windowId },
         (response) => {
           resolve(response.text);
         }
@@ -194,10 +196,12 @@ test('67: Copy this window sections by group without pulling in other windows', 
   await sleep(300);
 
   const popup = await openPopup(context, extensionId);
+  // Sent as the popup sends it: with the popup's own window.
   const text = await popup.evaluate(async () => {
+    const { id: windowId } = await chrome.windows.getCurrent();
     return new Promise((resolve) => {
       chrome.runtime.sendMessage(
-        { action: 'copyTabs', respectGroups: true, scope: 'window' },
+        { action: 'copyTabs', respectGroups: true, scope: 'window', windowId },
         (response) => {
           resolve(response.text);
         }
