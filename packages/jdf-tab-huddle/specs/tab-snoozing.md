@@ -2,7 +2,7 @@
 
 ## Summary
 
-Add **tab snoozing**: hide the current tab, the highlighted tabs, a whole window, or a tab group *now*, and have Huddle automatically reopen ("wake") them at a chosen time. Waking recreates the tabs in the **background** of the current window (or recreates a whole window) and fires a Chrome notification summarizing what woke. A minimal "Sleeping" list in the popup shows everything currently snoozed, with per-item **Wake now** and **Discard** actions. Discard drops the sleeping tabs without reopening them, and offers **Undo** with no time limit: in the popup until another button is pressed or the popup closes, and in the nap room until its close mark or another button is pressed, or the page closes. (It was called Cancel until the 2026-09 UI review, which found that "cancel" read as "bring it back".)
+Add **tab snoozing**: hide the current tab, the highlighted tabs, a whole window, or a tab group *now*, and have Huddle automatically reopen ("wake") them at a chosen time. Waking recreates the tabs in the **background** of the last-focused regular window (or recreates a whole window) and fires a Chrome notification summarizing what woke. A minimal "Sleeping" list in the popup shows everything currently snoozed, with per-item **Wake now** and **Discard** actions. Discard drops the sleeping tabs without reopening them, and offers **Undo** with no time limit: in the popup until another button is pressed or the popup closes, and in the nap room until its close mark or another button is pressed, or the page closes. (It isn't called Cancel, because "cancel" reads as "bring it back".)
 
 Inspired by [snoozz](https://github.com/rohanb10/snoozz-tab-snoozing), but deliberately simpler: no recurring snoozes, no history, no time-editing of existing snoozes, no dedicated dashboard page.
 
@@ -22,9 +22,9 @@ Two new sections:
 
 | Button ID | Label | Unit snoozed |
 |---|---|---|
-| `snoozeTab` | Tab | The active tab in the current window |
-| `snoozeSelected` | Selected | All highlighted tabs (`chrome.tabs.query({ highlighted: true, currentWindow: true })`) |
-| `snoozeWindow` | Window | Every tab in the current window (including pinned) |
+| `snoozeTab` | Tab | The active tab in the popup's window |
+| `snoozeSelected` | Selected | All highlighted tabs in the popup's window |
+| `snoozeWindow` | Window | Every tab in the popup's window (including pinned) |
 | `snoozeGroup` | Group | The tab group containing the active tab |
 
 - `snoozeGroup` is **disabled** (`disabled` attribute + reduced opacity) when the active tab is not in a group; its `title` tooltip reads "Snooze the active tab's group (active tab is not in a group)". State is computed on popup load by `updateSnoozeButtonState()`.
@@ -73,7 +73,7 @@ All presets are computed by `computePresetWakeTime(preset, now = Date.now())` in
 
 ### Snooze flow (all units)
 
-The popup sends `{ action, wakeAt, preset }` (no tab IDs — the background queries `currentWindow` itself, consistent with `handleSortCurrentWindow`). All four handlers funnel into one shared core, `snoozeTabs(type, tabs, extras, wakeAt, preset)`:
+The popup sends `{ action, windowId, wakeAt, preset }`, where `windowId` is the popup's own window (no tab IDs). The background queries that window's tabs with `popupWindowTabs(message.windowId, …)`, like every other popup action. There is no fallback to Chrome's "current window": in the service worker that is a window Chrome picks, which can be another window than the popup's, so a message without a `windowId` is refused with `{ success: false, error }` and nothing is snoozed. All four handlers funnel into one shared core, `snoozeTabs(type, tabs, extras, wakeAt, preset)`:
 
 1. **Collect tabs** for the unit (see per-unit rules below), ordered by ascending `tab.index`.
 2. **Filter snoozeable URLs** with `isSnoozeableUrl(url)` (see Edge Cases). Non-snoozeable tabs are silently left open and excluded from the record. If *zero* tabs remain, respond `{ success: false, error: 'Nothing here can be snoozed' }` and stop.
@@ -86,16 +86,16 @@ The popup sends `{ action, wakeAt, preset }` (no tab IDs — the background quer
 
 Per-unit collection rules:
 
-- **`snoozeTab`** — `chrome.tabs.query({ active: true, currentWindow: true })`; the single active tab (pinned allowed). `type: 'tab'`.
-- **`snoozeSelected`** — `chrome.tabs.query({ highlighted: true, currentWindow: true })`. `type: 'tabs'`.
-- **`snoozeWindow`** — `chrome.tabs.query({ currentWindow: true })`, **including pinned tabs**. Group structure is captured too (record-level `groups` array + per-tab `groupIndex`) so the window restores with its groups intact. `type: 'window'`.
-- **`snoozeGroup`** — active tab's `groupId`; if `chrome.tabGroups.TAB_GROUP_ID_NONE`, respond `{ success: false, error: 'Active tab is not in a group' }` (defense in depth — the button is disabled in this state anyway). Otherwise `chrome.tabs.query({ groupId, currentWindow: true })` plus `chrome.tabGroups.get(groupId)` for `{ title, color }`. `type: 'group'`.
+- **`snoozeTab`** — `popupWindowTabs(windowId, { active: true })`; the single active tab (pinned allowed). `type: 'tab'`.
+- **`snoozeSelected`** — `popupWindowTabs(windowId, { highlighted: true })`. `type: 'tabs'`.
+- **`snoozeWindow`** — `popupWindowTabs(windowId)`, **including pinned tabs**. Group structure is captured too (record-level `groups` array + per-tab `groupIndex`) so the window restores with its groups intact. `type: 'window'`.
+- **`snoozeGroup`** — active tab's `groupId`; if `chrome.tabGroups.TAB_GROUP_ID_NONE`, respond `{ success: false, error: 'Active tab is not in a group' }` (defense in depth — the button is disabled in this state anyway). Otherwise `popupWindowTabs(windowId, { groupId })` plus `chrome.tabGroups.get(groupId)` for `{ title, color }`. `type: 'group'`.
 
 ### Wake flow
 
 `chrome.alarms.onAlarm` fires `handleSnoozeAlarm(alarm)`. Alarms not starting with `snooze:` are ignored. Otherwise it calls `wakeSnoozedRecord(id, { notify: true })`:
 
-**The record stays in storage until its tabs have reopened** (up to 0.6.0 it was popped first, and an interruption lost every tab not yet reopened: M1). A wake is:
+**The record stays in storage until its tabs have reopened**, so a wake that is interrupted (the worker stops, or a create throws) loses no tab that hadn't reopened yet. A wake is:
 
 1. If this worker is already waking the record (the in-memory `Set` `wakingNow`), re-arm `snooze:<id>` at now + 60 s (the running wake's alarm may just have fired, used up, in a wake longer than a minute), return `{ waking: true }` and do nothing else. Otherwise add the id to `wakingNow`.
 2. Arm `snooze:<id>` at now + 60 s, before anything else, so that a worker that stops at any point of the wake is started again and wakes the record once more.
@@ -128,7 +128,7 @@ Best-effort click handling: a top-level `chrome.notifications.onClicked` listene
 
 ### Sleeping-list flows
 
-- **Wake now** — popup sends `{ action: 'wakeSnoozed', id }`. Background runs `wakeSnoozedRecord(id, { notify: false })` and replies `{ success, createdCount, failedCount }`, `{ success: false, waking: true }` when that record is already waking, `{ success: false, notFound: true }` for a record already gone, or `{ success: false, error }` when the wake failed (it is tried again in a minute). The page disables the row's buttons while the request runs; the "waking" and "not found" replies show nothing red (L46). The list re-renders via `storage.onChanged`.
+- **Wake now** — popup sends `{ action: 'wakeSnoozed', id }`. Background runs `wakeSnoozedRecord(id, { notify: false })` and replies `{ success, createdCount, failedCount }`, `{ success: false, waking: true }` when that record is already waking, `{ success: false, notFound: true }` for a record already gone, or `{ success: false, error }` when the wake failed (it is tried again in a minute). The page disables the row's buttons while the request runs; the "waking" and "not found" replies show nothing red, since nothing went wrong. The list re-renders via `storage.onChanged`.
 - **Discard** — see Cancel. A record that is waking can't be discarded: the reply is `{ success: false, waking: true }`.
 - **Cancel** — popup sends `{ action: 'cancelSnoozed', id }`. Background removes the record (under lock) and clears the alarm. **Tabs are not reopened** — cancel means "forget it". No confirmation dialog (the list is minimal by design; the URLs are still in Chrome history if the user regrets it).
 
@@ -139,9 +139,9 @@ Best-effort click handling: a top-level `chrome.notifications.onClicked` listene
 MV3 lifecycle handling, all registered **synchronously at the top level** of `background.js` (an MV3 requirement — listeners registered inside async callbacks are lost when the worker respawns):
 
 - `chrome.alarms.onAlarm.addListener(handleSnoozeAlarm)` — an alarm firing re-spawns the suspended worker; all state is in `chrome.storage.local`. The only worker memory is `wakingNow`, and losing it is harmless: the record is still stored and still due.
-- `chrome.runtime.onStartup.addListener(reconcileSnoozeAlarms)` — **browser-was-closed case**: Chrome fires alarms whose time passed while the browser was closed once at next startup, but `reconcileSnoozeAlarms()` is the belt-and-braces guarantee: it loads `snoozedItems`, arms `snooze:<id>` at now + 60 s for every record with `wakeAt <= Date.now()` (so a worker that stops part-way through leaves none without an alarm), then wakes (with notification) each of them **one at a time**, with the same wake as above (so each stays in storage until its own tabs are open: M2), and re-creates alarms for future records missing from `chrome.alarms.getAll()`.
+- `chrome.runtime.onStartup.addListener(reconcileSnoozeAlarms)` — **browser-was-closed case**: Chrome fires alarms whose time passed while the browser was closed once at next startup, but `reconcileSnoozeAlarms()` is the belt-and-braces guarantee: it loads `snoozedItems`, arms `snooze:<id>` at now + 60 s for every record with `wakeAt <= Date.now()` (so a worker that stops part-way through leaves none without an alarm), then wakes (with notification) each of them **one at a time**, with the same wake as above (so each stays in storage until its own tabs are open, and an interrupted reconcile loses nothing), and re-creates alarms for future records missing from `chrome.alarms.getAll()`.
 - `chrome.runtime.onInstalled.addListener(reconcileSnoozeAlarms)` — alarms do **not** survive extension updates/reloads; reconciling on install/update re-arms everything from storage.
-- Every worker start (the top level) also calls `loadAiConfig()`, which purges an expired key, and re-creates the `huddle-ai-key-expiry` alarm for a key with a numeric `expiresAt` and no alarm (L12).
+- Every worker start (the top level) also calls `loadAiConfig()`, which purges an expired key, and re-creates the `huddle-ai-key-expiry` alarm for a key with a numeric `expiresAt` and no alarm, so a key whose alarm was lost still expires on time.
 
 ### Concurrency
 
@@ -225,7 +225,7 @@ Field notes:
 - `tabs[]` — per-tab `{ url, title, pinned, index }`, sorted ascending by original `index`. `title` truncated to 60 chars. `groupIndex` (optional, `window` type only) points into the record-level `groups` array.
 - `group` — `{ title, color }`, present only for `type: 'group'`. `groups[]` — present only for `type: 'window'` when the window contained groups.
 - `listSnoozed` adds `waking: true | false` to each record it returns: whether this worker is waking it right now. Nothing about a wake is stored.
-- `snoozedItems` is read with `loadSnoozedItems()`, which **throws** on a failed read: a snooze, Undo, Discard, a wake or the reconciler then refuses and writes nothing, and `listSnoozed` replies `success: false` (L67; returning `[]` there let the next save erase every snooze). A stored value that is not an array is moved aside to `snoozedItemsCorrupt:<epoch ms>` (so nothing is lost), reported once with `console.error`, and snoozing carries on from an empty list.
+- `snoozedItems` is read with `loadSnoozedItems()`, which **throws** on a failed read: a snooze, Undo, Discard, a wake or the reconciler then refuses and writes nothing, and `listSnoozed` replies `success: false` (returning `[]` there would let the next save erase every snooze). A stored value that is not an array is moved aside to `snoozedItemsCorrupt:<epoch ms>` (so nothing is lost), reported once with `console.error`, and snoozing carries on from an empty list.
 
 **Record → alarm mapping:** exactly one alarm per record, `chrome.alarms.create('snooze:' + id, { when: wakeAt })`. Records and alarms are reconciled on startup/install (see above); the record in storage is the source of truth, the alarm is merely the timer.
 
@@ -241,7 +241,7 @@ Field notes:
 - **Browser closed, extension reloaded, or worker stopped in the middle of a wake** — the record is still in storage and still due (a wake removes it only once its tabs have reopened); the next alarm or the startup/install reconciler wakes it again from scratch. Some of its tabs may open twice; the snooze is not lost, with or without session restore.
 - **Service-worker restart** — records live in `storage.local`, timers live in `chrome.alarms`, and all listeners are registered synchronously at the top level so a respawned worker re-arms them. (Only `wakingNow` and the best-effort notification-click map are memory-resident, and losing either is harmless.)
 - **Extension update/reload** — clears alarms but not storage; `onInstalled` → `reconcileSnoozeAlarms()` re-creates them.
-- **A failed read of the sleeping list** — refused everywhere, never read as empty (see Storage Schema). The popup's sleeping section and the nap room say "Couldn't read your sleeping tabs" with Retry, never "Nothing sleeping"; the nap room shows "Loading…" until its first reply (L44).
+- **A failed read of the sleeping list** — refused everywhere, never read as empty (see Storage Schema). The popup's sleeping section and the nap room say "Couldn't read your sleeping tabs" with Retry, never "Nothing sleeping"; the nap room shows "Loading…" until its first reply, so it never claims an empty list it hasn't read.
 - **Restoring into a window that no longer exists** — always the case for `window` records and common for the rest. `windowId` is never used as a target: `tab`/`tabs`/`group` wake into the last-focused regular (non-incognito) window, else any regular window (creating one if none exists); `window` records always create a fresh window.
 - **Alarm fires while the popup is open** — the popup's `chrome.storage.onChanged` listener re-renders the sleeping list; the wake itself proceeds normally in the background.
 - **Zero-tab units** — snoozing "Selected" when only non-snoozeable tabs are highlighted, or a group whose tabs are all non-snoozeable, responds `{ success: false, error: 'Nothing here can be snoozed' }`.
@@ -304,9 +304,9 @@ Storage / scheduling:
 Message handlers (registered in the `chrome.runtime.onMessage` dispatch, each `return true` for async):
 
 - `handleGetSnoozePresets(sendResponse)` — responds `{ success: true, presets: [{ key, label, wakeAt }] }` computed at call time.
-- `handleSnoozeTab(message, sendResponse)` — snoozes the active tab; delegates to `snoozeTabs('tab', ...)`.
+- `handleSnoozeTab(message, sendResponse)` — snoozes the active tab of the popup's window (`message.windowId`, refused without one); delegates to `snoozeTabs('tab', ...)`.
 - `handleSnoozeSelected(message, sendResponse)` — snoozes highlighted tabs; `snoozeTabs('tabs', ...)`.
-- `handleSnoozeWindow(message, sendResponse)` — snoozes the whole current window incl. pinned tabs and group structure; `snoozeTabs('window', ...)`.
+- `handleSnoozeWindow(message, sendResponse)` — snoozes the popup's whole window incl. pinned tabs and group structure; `snoozeTabs('window', ...)`.
 - `handleSnoozeGroup(message, sendResponse)` — snoozes the active tab's group (errors if ungrouped); `snoozeTabs('group', ...)`.
 - `snoozeTabs(type, tabs, extras, wakeAt, preset)` — shared core implementing steps 1–8 of the snooze flow; returns `{ success, record }` or `{ success: false, error }`.
 - `handleListSnoozed(sendResponse)` — responds `{ success: true, items }` sorted ascending by `wakeAt`, each with `waking: true | false`; `{ success: false, error }` when the read fails.
@@ -322,7 +322,7 @@ Wake machinery:
 - `restoreSnoozedRecord(record)` — recreates tabs/window/group in the background per the wake flow; returns `{ createdCount, failedCount, windowId, firstTabId }`.
 - `notifyWake(record, createdCount, failedCount)` — fires the Chrome notification and registers it in the best-effort click map.
 - `reconcileSnoozeAlarms()` — startup/install reconciler: arms every past-due record's alarm, wakes them one at a time, re-arms missing alarms.
-- `rearmKeyExpiryAlarm()` — runs on every worker start (L12).
+- `rearmKeyExpiryAlarm()` — runs on every worker start, so a key whose alarm was lost still expires.
 
 Message-dispatch additions (exact shape, appended to the existing `chrome.runtime.onMessage` listener chain):
 
@@ -457,9 +457,9 @@ Tests (fixed `now` values passed explicitly; storage mocked with an in-memory ob
 - **`wakeSnoozedRecord`** — tabs created with `active: false` in stored order in the last-focused window; with an incognito window focused they go to a regular one, with only incognito windows open a regular window is created, and a window created for the wake keeps no New Tab; pinned restored; `group` type regrouped with title/color via `chrome.tabs.group` + `chrome.tabGroups.update`; `window` type uses `chrome.windows.create({ url: [...], focused: false })`; notification created when `notify: true`, not created when `notify: false`; unknown id → silent no-op (no creates, no notification); a failing `chrome.tabs.create` doesn't abort remaining tabs and increments `failedCount`; `tab` and `tabs` records come back ungrouped (`chrome.tabs.group` is never called), and a `group` record none of whose tabs reopen makes no group.
 - **`handleSnoozeAlarm`** — fired through the registered `onAlarm` listeners with two records stored: the AI key alarm (`huddle-ai-key-expiry`) and any other alarm without the `snooze:` prefix wake nothing and leave the store as it was; `snooze:<id>` wakes that record only.
 - **`reconcileSnoozeAlarms`** — past-due record → woken with notification and removed, one record at a time (the others stay stored until their turn); future record with no live alarm → alarm re-created; future record with live alarm → untouched.
-- **A wake cut short (M1, M2)** — a worker that stops mid-wake leaves the whole record and an alarm; a new worker wakes it again and reopens every tab (duplicates allowed); a wake that throws keeps the record, with its alarm about a minute out; two wakes of one record at once open it once, and Discard and `listSnoozed` see it waking; the alarm is armed before the record is read, re-armed by a second wake while one runs, and cleared for a record that is gone; the reconciler arms every due record before it wakes the first.
-- **Reads (L67)** — one failed `storage.local.get` refuses a snooze, Undo, Discard and a wake, and leaves the stored array as it was; `listSnoozed` replies `success: false`; a stored value that is not an array is moved aside and snoozing carries on.
-- **The AI key alarm on worker start (L12)** — a key with a deadline and no alarm gets its alarm back; an expired key is purged.
+- **A wake cut short** — a worker that stops mid-wake leaves the whole record and an alarm; a new worker wakes it again and reopens every tab (duplicates allowed); a wake that throws keeps the record, with its alarm about a minute out; two wakes of one record at once open it once, and Discard and `listSnoozed` see it waking; the alarm is armed before the record is read, re-armed by a second wake while one runs, and cleared for a record that is gone; the reconciler arms every due record before it wakes the first.
+- **Reads** — one failed `storage.local.get` refuses a snooze, Undo, Discard and a wake, and leaves the stored array as it was; `listSnoozed` replies `success: false`; a stored value that is not an array is moved aside and snoozing carries on.
+- **The AI key alarm on worker start** — a key with a deadline and no alarm gets its alarm back; an expired key is purged.
 - **`formatWakeTime` (popup)** — Today/Tomorrow/weekday/date buckets at fixed `now`.
 
 ### E2E Tests (Playwright)
