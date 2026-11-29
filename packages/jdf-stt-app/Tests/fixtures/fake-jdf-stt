@@ -15,49 +15,64 @@
 #   FAKE_JDF_STT_CONFIG_OUTPUT_DIR  1: as if config.toml set output_dir: print nothing unless "-o -"
 
 trap 'exit 130' INT TERM
-[ -n "$FAKE_JDF_STT_LOG" ] && printf '%s\n' "$*" >> "$FAKE_JDF_STT_LOG"
+[ -n "$FAKE_JDF_STT_LOG" ] && printf '%s\n' "$*" >>"$FAKE_JDF_STT_LOG"
 
 if [ -n "$FAKE_JDF_STT_EXIT" ] && [ "$FAKE_JDF_STT_EXIT" != 0 ]; then
-    echo "fake failure" >&2
-    exit "$FAKE_JDF_STT_EXIT"
+  echo "fake failure" >&2
+  exit "$FAKE_JDF_STT_EXIT"
 fi
 
 if [ "$1" = status ]; then
-    # Echoes --mode like the real CLI; the model stands for one config.toml chose.
-    mode=null; prev=
-    for arg in "$@"; do [ "$prev" = --mode ] && mode="\"$arg\""; prev=$arg; done
-    printf '{"model": "base", "model_downloaded": true, "vad_model": "silero-v6.2.0", "vad_model_downloaded": false, "mode": %s, "llm_url": "http://127.0.0.1:8080"}\n' "$mode"
-    exit 0
+  # Echoes --mode like the real CLI; the model stands for one config.toml chose.
+  mode=null
+  prev=
+  for arg in "$@"; do
+    [ "$prev" = --mode ] && mode="\"$arg\""
+    prev=$arg
+  done
+  printf '{"model": "base", "model_downloaded": true, "vad_model": "silero-v6.2.0", "vad_model_downloaded": false, "mode": %s, "llm_url": "http://127.0.0.1:8080"}\n' "$mode"
+  exit 0
 fi
 
-mic=0; until_silence=0; to_stdout=1; prev=
+mic=0
+until_silence=0
+to_stdout=1
+prev=
 [ "$FAKE_JDF_STT_CONFIG_OUTPUT_DIR" = 1 ] && to_stdout=0
 for arg in "$@"; do
-    case "$arg" in
-        --mic) mic=1 ;;
-        --until-silence) until_silence=1 ;;
-    esac
-    [ "$prev" = -o ] && [ "$arg" = - ] && to_stdout=1
-    prev=$arg
+  case "$arg" in
+  --mic) mic=1 ;;
+  --until-silence) until_silence=1 ;;
+  esac
+  [ "$prev" = -o ] && [ "$arg" = - ] && to_stdout=1
+  prev=$arg
 done
 
-log() { [ -n "$FAKE_JDF_STT_LOG" ] && printf '%s\n' "$1" >> "$FAKE_JDF_STT_LOG"; }
+log() { [ -n "$FAKE_JDF_STT_LOG" ] && printf '%s\n' "$1" >>"$FAKE_JDF_STT_LOG"; }
 
 if [ "$mic" = 1 ]; then
-    echo "recording (fake)" >&2
-    if [ "$until_silence" = 0 ]; then
-        read -r _line || exit 130
-        log "stop: newline"
+  echo "recording (fake)" >&2
+  if [ "$until_silence" = 0 ]; then
+    read -r _line || exit 130
+    log "stop: newline"
+  else
+    # macOS bash 3.2 reports a timeout like EOF, so both count as the pause.
+    if read -r -t "${FAKE_JDF_STT_SILENCE_AFTER:-1}" _line; then
+      log "stop: newline"
     else
-        # macOS bash 3.2 reports a timeout like EOF, so both count as the pause.
-        if read -r -t "${FAKE_JDF_STT_SILENCE_AFTER:-1}" _line; then log "stop: newline"
-        else log "stop: silence"
-        fi
+      log "stop: silence"
     fi
+  fi
 fi
 
-[ "$FAKE_JDF_STT_EMPTY" = 1 ] && { echo "no speech" >&2; exit 0; }
-[ "$to_stdout" = 0 ] && { echo "wrote somewhere else" >&2; exit 0; }
+[ "$FAKE_JDF_STT_EMPTY" = 1 ] && {
+  echo "no speech" >&2
+  exit 0
+}
+[ "$to_stdout" = 0 ] && {
+  echo "wrote somewhere else" >&2
+  exit 0
+}
 
 text="${FAKE_JDF_STT_TEXT:-hello from the fake}"
 printf '{"text": "%s", "language": "en", "engine": "whisper-cpp", "model": "small", "duration": 1.5, "segments": [{"start": 0.0, "end": 1.5, "text": "%s"}]}\n' "$text" "$text"

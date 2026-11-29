@@ -21,8 +21,8 @@ entry="${entry#"- **v${version}**:"}"
 entry="${entry# }"
 
 # The tag listed right after this one, in descending version order.
-previous="$(git tag --list 'jdf-tab-huddle-v*' --sort=-v:refname \
-  | awk -v tag="$tag" 'found { print; exit } $0 == tag { found = 1 }')"
+previous="$(git tag --list 'jdf-tab-huddle-v*' --sort=-v:refname |
+  awk -v tag="$tag" 'found { print; exit } $0 == tag { found = 1 }')"
 range="${previous:+${previous}..}${tag}"
 
 printf '## Highlights\n\n%s\n\n## Changes\n\n' "$entry"
