@@ -1,5 +1,7 @@
 # Extract All Domains to Tab Groups
 
+Proposal — not built.
+
 ## Summary
 
 Add a new action that organizes tabs by domain into **Chrome tab groups** within the current window, rather than extracting them into separate windows. This provides a lighter-weight alternative to "Extract All Domains" that keeps everything in a single window while still achieving domain-based organization.

@@ -45,7 +45,7 @@ Both actions are mode-independent: they ignore the Groups/Flat toggle.
 
 ### Expand
 
-`handleExpandWindow` collects the distinct `splitViewId`s in the current window and calls `unsplit` once per split. That includes splits the user made, not only Huddle's. The response is `{ success, unsplit, failed }`.
+`handleExpandWindow` collects the distinct `splitViewId`s in the popup's window (`message.windowId`) and calls `unsplit` once per split. That includes splits the user made, not only Huddle's. The response is `{ success, unsplit, failed }`.
 
 ### Older browsers
 

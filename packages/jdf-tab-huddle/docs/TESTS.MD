@@ -2,9 +2,9 @@
 
 ## Overview
 
-- **Unit Tests**: 1046 tests across 22 Vitest files (mocked Chrome APIs)
+- **Unit Tests**: 1068 tests across 22 Vitest files (mocked Chrome APIs)
 - **E2E Tests**: 144 tests across 21 Playwright spec files (real Chromium browser)
-- **Total**: 1203 tests
+- **Total**: 1212 tests
 
 ## Unit Tests (Vitest)
 
@@ -12,15 +12,15 @@
 
 | Suite | Tests | Coverage |
 |---|---|---|
-| routing.test.js | 137 | Every worker action routed from its real caller; the table checked against the dispatcher's if/else chain and each page's scripts; which tabs each Deduplicate closes |
-| background.test.js | 53 | Worker logic: sort (Groups mode's exact moves), dedupe (a loading tab by its pendingUrl), merge into the active tab's window, split domains, results |
+| routing.test.js | 150 | Every worker action routed from its real caller; the table checked against the dispatcher's if/else chain and each page's scripts; which tabs each Deduplicate closes |
+| background.test.js | 54 | Worker logic: sort (Groups mode's exact moves), dedupe (a loading tab by its pendingUrl), merge into the active tab's window, split domains, results |
 | snooze.test.js | 96 | Snoozing and waking: records, custom times, window groups, alarms, failed reads, a wake cut short and done again by a new worker, the window a wake opens in; clicking a wake notification focuses its window and tab, and any other notification is only cleared |
 | snooze-ui.test.js | 45 | Snooze controls in the popup and the nap room, including the waking state and failed reads; keyboard focus after Wake, Discard, Undo and a re-render (popup and nap room), Undo with no time limit, the picker's focus and inert header |
 | nap-room.test.js | 27 | The nap room page: overdue tabs counted and dated, group rows, Wake now's name, the main landmark |
-| popup.test.js | 80 | Popup UI and message passing |
+| popup.test.js | 81 | Popup UI and message passing |
 | popup-feedback.test.js | 24 | Popup result and error messages; a running action's button is `aria-busy`; keyboard focus scrolls clear of a toast |
 | keyboard.test.js | 29 | Popup hotkeys, including K for Open links as tabs and I for Settings |
-| split-view.test.js | 58 | Split view compact, expand, Huddle up (the steps' order; the planned version against the steps on 300 random windows per mode with a fake tab strip, never falling back; a huddled window untouched; one new tab, one move; the fallback; the fewest moves) and repair; sort order (a loading tab by its pendingUrl) |
+| split-view.test.js | 63 | Split view compact, expand, Huddle up (the steps' order; the planned version against the steps on 300 random windows per mode with a fake tab strip, never falling back; a huddled window untouched; one new tab, one move; the fallback; the fewest moves) and repair; sort order (a loading tab by its pendingUrl) |
 | confirmation-dialog.test.js | 28 | Split domains dialog |
 | content-clumper.test.js | 46 | The Open links as tabs content script: armed on start with Huddle's own crosshair (system crosshair as fallback) and no text selection; one plain drag opens and ends it, a click or a drag under 4 px cancels, Escape cancels, the click after a drag is swallowed once; a drag in flight ends on blur and hidden tabs; only trusted events; the confirm and the 25 cap; an orphaned copy after an update; the worker's top-frame, http(s) and 25-link checks |
 | open-links.test.js | 40 | Open links as tabs: the shipped manifest (activeTab and scripting, no content script, no host permission at all, OpenRouter's included, no `windows`, the open-links command and its ChromeOS key); the shortcut starts it in its own tab, and on a page Chrome won't script (each of Chrome's refusals) or a PDF the toolbar badge gives the reason, then clears, each tab on its own timer; starting it again re-arms the copy already there; the clumper loads into the very document checked, and a page that changed in between says to start again; the popup's footer action (K) sends its tab and closes, is `aria-disabled` with the reason over restricted pages, and shows the bound shortcuts; the page hint (shadow root, polite status, no clicks or focus, Esc, 3 s, Escape, no motion under reduced motion) |
@@ -31,7 +31,7 @@
 | ai-service.test.js | 41 | Key encoding and expiry, query stripping (`data:` keeps its type, `blob:` its origin, `file:` its file name), the prompt (titles capped at 200, addresses at 300, a `data:`, `blob:` or `file:` tab's title sent as its cleaned address), reading the model's answer (null answers and groups) |
 | openrouter-requests.test.js | 51 | What is asked of OpenRouter, model by model (Claude Haiku 5.5, the default, gets the strict schema, the cap and no temperature) (the output cap as `max_tokens` or `max_completion_tokens`, and its size, and `data_collection: deny` unless Settings turned it off), and its refusals (one for the data policy names the setting and the account's OpenRouter privacy settings); a key save keeps a confirmed unlisted default, and a default saved as Haiku 4.5 is kept through a run, a key save and a model save |
 | ai-runtime.test.js | 34 | The OpenRouter client: error statuses (mid-stream ones keep their kind), streaming and its edge cases, the idle timer (keep-alives count), JSON fallback |
-| ai-handlers.test.js | 44 | Worker AI handlers: runs, Apply, window scoping, pinned tabs; a content script's port is closed |
+| ai-handlers.test.js | 46 | Worker AI handlers: runs, Apply, window scoping, pinned tabs; a content script's port is closed |
 | store-listing.test.js | 6 | The manifest's description says Huddle organizes your browser tabs, names its parts (Open links as tabs among them) and fits Chrome's 132 characters; the 16, 48 and 128 px icons exist at those sizes and the manifest and toolbar use them; `store/`, pasted into the store's dashboard, keeps in step with the manifest: the summary is its description, every permission (and no other) has a justification and there are no host permissions, one privacy policy URL, and the screenshots (1 to 5, 1280 × 800) and small promo tile (440 × 280) are PNGs without alpha that `store/listing.md` names |
 | ai-proposal.test.js | 76 | The organize page; the line under Organize saying what it sends; tab icons from Chrome's favicon cache |
 
@@ -83,9 +83,14 @@ pnpm test:e2e            # Run E2E tests (requires Chromium)
 
 ## CI Integration
 
-- Unit tests run on every push/PR
-- E2E tests run on every push/PR via `xvfb-run` on Ubuntu
-- Both must pass before release
+The workflow is [`.github/workflows/jdf-tab-huddle-ci.yml`](../../../.github/workflows/jdf-tab-huddle-ci.yml) at the monorepo root. It runs on every pull request to `main`, and every push to `main`, that touches `packages/jdf-tab-huddle/**` or the workflow itself, on Ubuntu, with `packages/jdf-tab-huddle` as its working directory:
+
+| Job | What it runs |
+|---|---|
+| Lint + unit tests + manifest validate | `pnpm run lint`, `pnpm test` (Vitest), `pnpm run validate` |
+| E2E (Playwright, headless extension) | After the first job passes: `pnpm run test:e2e` in headless Playwright Chromium (cached by Playwright version); the test results are uploaded as an artifact on failure |
+
+The release workflow runs lint and the unit tests again on the tagged tree before it packages anything ([CI-CD.md](CI-CD.md)).
 
 ## Commands
 
