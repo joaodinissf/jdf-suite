@@ -5,6 +5,8 @@
       parallel: true
       jobs:
       - name: shfmt
-        run: shfmt -w -s -l -i 2 {staged_files}
-        glob: '*.sh'
-        exclude: \.zsh$
+        # Skips zsh scripts by shebang, like pre-commit's `exclude_types: [zsh]`.
+        run: >-
+          awk 'FNR == 1 && !/^#!.*zsh/ { print FILENAME } { nextfile }' {staged_files} |
+          xargs -r shfmt -w -s -l -i 2
+        glob: '*.{sh,bash}'

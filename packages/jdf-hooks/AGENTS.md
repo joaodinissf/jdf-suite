@@ -670,6 +670,10 @@ line-length = 88
 > versions (v1.x–v4.x below) were internal development milestones under the old
 > "sensible-hooks" name and are not published on PyPI.
 
+- **Unreleased**
+  - lefthook `shell.yml` skips zsh scripts by shebang (as pre-commit's `exclude_types: [zsh]` does) and also
+    formats `*.bash`; the old `exclude: \.zsh$` never matched the `*.sh` glob
+
 - **v1.4.1** (PyPI): portable general checks
   - lefthook `general.yml` no longer reimplements pre-commit-hooks in shell (`sed -i ''` was macOS-only and a
     silent no-op on GNU sed; `check-yaml` needed PyYAML on the system python). The jobs now run the real
