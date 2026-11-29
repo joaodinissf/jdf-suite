@@ -19,7 +19,7 @@ exclude = ["packages/jdf-hooks/tests/integration/example_files/"]
 # Lint tooling for the whole workspace (CI: .github/workflows/python-lint.yml).
 # Exact pins; bump by hand (>= 3 days old, see exclude-newer above).
 [dependency-groups]
-lint = ["ruff==0.15.11", "ty==0.0.81"]
+lint = ["ruff==0.17.5", "ty==0.0.104"]
 
 # Shared Ruff config. Python packages extend it with
 # `[tool.ruff] extend = "../../pyproject.toml"` and keep only their own
