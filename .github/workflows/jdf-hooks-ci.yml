@@ -15,6 +15,9 @@ on:
     - uv.lock
     - pyproject.toml
 
+permissions:
+  contents: read
+
 defaults:
   run:
     working-directory: packages/jdf-hooks
@@ -29,7 +32,7 @@ jobs:
       with:
         python-version: '3.14'
     - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-    - run: uv run --extra dev pytest -v
+    - run: uv run --group dev pytest -v
     - name: Own hooks are in sync with the bundled templates (dogfooding)
       run: uv run jdf-hooks check --offline
 
