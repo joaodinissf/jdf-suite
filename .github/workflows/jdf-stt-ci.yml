@@ -34,7 +34,7 @@ jobs:
         persist-credentials: false
     - name: Install ffmpeg (for the lavfi microphone stand-in)
       run: sudo apt-get update && sudo apt-get install -y ffmpeg
-    - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
     - run: uv sync --locked --package jdf-stt --extra mcp
     # The next step also checks that jdf-stt installs and passes outside the workspace.
     - run: uv run --package jdf-stt --extra mcp pytest -m "not real" -v
@@ -51,7 +51,7 @@ jobs:
         persist-credentials: false
     - name: Install whisper.cpp and ffmpeg
       run: brew install whisper-cpp ffmpeg
-    - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
     - name: Cache models
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
