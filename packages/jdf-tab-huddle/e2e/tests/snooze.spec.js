@@ -274,10 +274,14 @@ test('5: Snooze group and wake recreates the group with title, color and members
   expect(research).toBeTruthy();
   expect(research.color).toBe('blue');
 
-  // Its member URLs are back.
-  const groupWindow = await getWindowTabs(sw, research.windowId);
-  const groupUrls = groupWindow.filter((t) => t.groupId === research.id).map((t) => t.url);
-  expect(groupUrls.sort()).toEqual([URLS.MOZILLA_A, URLS.MOZILLA_B].sort());
+  // Its member URLs are back. Polled: a new tab can report neither `url` nor
+  // `pendingUrl` for a moment while its navigation commits.
+  await expect
+    .poll(async () => {
+      const groupWindow = await getWindowTabs(sw, research.windowId);
+      return groupWindow.filter((t) => t.groupId === research.id).map((t) => t.url).sort();
+    }, { timeout: 10000 })
+    .toEqual([URLS.MOZILLA_A, URLS.MOZILLA_B].sort());
 });
 
 // Opening popup.html as a page makes it the active tab, so each of these
@@ -357,13 +361,16 @@ test('7: Snooze window and wake recreates a background window with pinned tab pr
     await waitForUrlCount(sw, null, url, 1, 10000);
   }
 
-  windows = await getAllWindows(sw);
-  const restored = windows.find((w) => w.tabs.some((t) => t.url === URLS.EXAMPLE_A));
-  expect(restored).toBeTruthy();
-
-  // All URLs present in stored order.
-  const urls = restored.tabs.sort((a, b) => a.index - b.index).map((t) => t.url);
-  expect(urls).toEqual([URLS.EXAMPLE_A, URLS.GITHUB_A, URLS.TEST_A]);
+  // All URLs present in stored order. Polled, like test 5: a new tab can
+  // report neither `url` nor `pendingUrl` for a moment.
+  let restored;
+  await expect
+    .poll(async () => {
+      windows = await getAllWindows(sw);
+      restored = windows.find((w) => w.tabs.some((t) => t.url === URLS.EXAMPLE_A));
+      return restored && restored.tabs.map((t) => t.url);
+    }, { timeout: 10000 })
+    .toEqual([URLS.EXAMPLE_A, URLS.GITHUB_A, URLS.TEST_A]);
 
   // The originally-pinned tab is pinned again.
   const pinned = restored.tabs.find((t) => t.url === URLS.EXAMPLE_A);
