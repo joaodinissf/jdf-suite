@@ -1,6 +1,6 @@
 """The Parakeet engine, through the engine slot, against the fake parakeet-cli.
 
-Real Parakeet transcription is BLIND: no Parakeet model is on disk, and the segment
+Real Parakeet transcription has not been run: no Parakeet model is on disk, and the segment
 format and time units are read from the binary's format strings, not from a real run.
 """
 

@@ -2,7 +2,7 @@ import AppKit
 import STTCore
 
 /// Wires the key, the jdf-stt CLI, insertion and history together.
-/// COMPILED (swift build); running it is BLIND.
+/// Compiles with `swift build`; not yet run on a real Mac.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let settings = Settings()
