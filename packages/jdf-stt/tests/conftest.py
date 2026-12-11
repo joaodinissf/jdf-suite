@@ -31,7 +31,7 @@ from jdf_stt.cli import main
 from jdf_stt.types import Segment, TranscribeOptions, Transcript
 
 FAKES_DIR = Path(__file__).parent / "fakes"
-DEFAULT_REAL_MODEL = "/Users/joao/.cache/huggingface/whisper-cpp/ggml-large-v3-turbo.bin"
+DEFAULT_REAL_MODEL = "~/.cache/huggingface/whisper-cpp/ggml-large-v3-turbo.bin"
 LOOPBACK = {"127.0.0.1", "::1", "localhost"}
 
 
