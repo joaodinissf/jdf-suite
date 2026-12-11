@@ -30,7 +30,7 @@ jdf-keepalive stop
    macOS's idle timer and so 1Password's.
 
 Only one loop runs at a time; a second `start` signs (approving its own app)
-and leaves the loop alone. Durations accept `s`/`m`/`h` and are capped at 8h.
+and leaves the loop alone. Durations accept `s`/`m`/`h` and are capped at 24h.
 It never reads 1Password items or 1Password's files.
 
 **Start it before you leave.** Nudges keep an unlock alive; they cannot create
