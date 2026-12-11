@@ -13,7 +13,7 @@ from pathlib import Path
 from jdf_stt import config, formats, models, pipeline, registry
 from jdf_stt.types import SttError, TranscribeOptions
 
-INSTALL_HINT = "install with uvx --from 'jdf-stt[mcp]' jdf-stt mcp"
+INSTALL_HINT = "install jdf-stt with its mcp extra, jdf-stt[mcp] (see the README's Install section)"
 
 
 def _require_models(o: TranscribeOptions) -> None:
