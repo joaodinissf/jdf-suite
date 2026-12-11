@@ -554,4 +554,4 @@ Built with:
 
 ---
 
-**Version**: 1.0.1 | **Hybrid Approach**: Lefthook (local) + Pre-commit (CI)
+**Hybrid Approach**: Lefthook (local) + Pre-commit (CI)
