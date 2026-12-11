@@ -3,9 +3,9 @@ import Foundation
 import STTCore
 
 /// Shortcuts: "Transcribe Audio File" -> text. Runs `jdf-stt FILE --format json` on this Mac.
-/// COMPILED; BLIND: not discoverable in Shortcuts from a SwiftPM build (SwiftPM does not
-/// extract the App Intents metadata that Xcode's build does), so never run. Making the actions
-/// discoverable is a tracked follow-up.
+/// Compiles, but Shortcuts cannot find it in a SwiftPM build (SwiftPM does not extract the App
+/// Intents metadata that Xcode's build does), so it has never run. Making the actions
+/// discoverable: jdf-suite#145.
 struct TranscribeFileIntent: AppIntent {
     static let title: LocalizedStringResource = "Transcribe Audio File"
     static let description = IntentDescription("Turns speech in an audio or video file into text, on this Mac.")
@@ -26,7 +26,7 @@ struct TranscribeFileIntent: AppIntent {
 }
 
 /// Shortcuts: "Dictate" -> text. Records from the microphone until a pause, then transcribes.
-/// COMPILED; BLIND: not discoverable from a SwiftPM build, never run (see above).
+/// Compiles; not discoverable from a SwiftPM build, so never run (see above, jdf-suite#145).
 struct DictateIntent: AppIntent {
     static let title: LocalizedStringResource = "Dictate"
     static let description = IntentDescription("Records until you pause, then returns what you said. Nothing leaves this Mac.")

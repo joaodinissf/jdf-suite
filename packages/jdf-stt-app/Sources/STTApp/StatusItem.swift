@@ -1,7 +1,7 @@
 import AppKit
 import STTCore
 
-/// The menu-bar icon and its menu. BLIND: never shown during development.
+/// The menu-bar icon and its menu. Not yet shown on a real Mac.
 @MainActor
 final class StatusItem: NSObject, NSMenuDelegate {
     enum Phase { case idle, recording, transcribing }

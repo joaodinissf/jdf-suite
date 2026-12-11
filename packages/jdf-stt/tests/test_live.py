@@ -1,4 +1,4 @@
-"""`jdf-stt live`: the whisper-stream command line. Running it (mic capture, live display) is BLIND."""
+"""`jdf-stt live`: the whisper-stream command line. Running it (mic capture, live display) has not been tested."""
 
 import re
 import shutil

@@ -5,7 +5,7 @@ The real binary's format strings (read with `strings`, no model on disk) are
     Segments (%d):
     Segment %d: [%lld -> %lld] "%s"
 and are printed on stderr with `-ps` (as the real 1.9.4 does). The units of t0/t1 are assumed to be centiseconds, like
-whisper.cpp's segment times; that assumption is unchecked until a real run (BLIND).
+whisper.cpp's segment times; that assumption is unchecked until a real run.
 
 Behaviour, set with environment variables:
     FAKE_PARAKEET_SEGMENTS  JSON list of [t0_cs, t1_cs, text] (default one segment, 0 -> 200,

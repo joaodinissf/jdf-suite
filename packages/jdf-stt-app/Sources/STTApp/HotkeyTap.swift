@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 
 /// A listen-only CGEventTap that turns the dictation key and Esc into HotkeyMachine events.
-/// It needs Input Monitoring. Being listen-only, it never swallows keys. BLIND: not run.
+/// It needs Input Monitoring. Being listen-only, it never swallows keys. Not yet run on a real Mac.
 @MainActor
 final class HotkeyTap {
     enum KeyEvent { case down, up, escape }

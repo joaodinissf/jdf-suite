@@ -4,7 +4,7 @@ import STTCore
 
 /// Puts dictated text at the cursor. First choice: set the focused element's selected text
 /// through Accessibility, which leaves the clipboard alone. Fallback: paste-and-restore with
-/// ClipboardGuard. BLIND: not run.
+/// ClipboardGuard. Not yet run on a real Mac.
 @MainActor
 enum TextInserter {
     enum Method { case accessibility, paste }
