@@ -149,9 +149,10 @@ class _Tty(io.StringIO):
 
 def test_consent_asks_on_a_terminal(monkeypatch, capsys):
     monkeypatch.setattr(sys, "stdin", _Tty("y\n"))
-    monkeypatch.setattr(sys, "stderr", _Tty())
+    err = _Tty()
+    monkeypatch.setattr(sys, "stderr", err)
     assert models.ask_to_download("small") is True
-    prompt = sys.stderr.getvalue()
+    prompt = err.getvalue()
     assert f"Download ggml-small.bin (465 MB) to {config.models_dir()}? [y/N]" in prompt
 
 
@@ -169,10 +170,11 @@ def test_consent_never_asks_without_a_terminal(monkeypatch):
 
 def test_consent_not_needed_for_paths_or_present_models(monkeypatch, fake_model):
     monkeypatch.setattr(sys, "stdin", _Tty("y\n"))
-    monkeypatch.setattr(sys, "stderr", _Tty())
+    err = _Tty()
+    monkeypatch.setattr(sys, "stderr", err)
     assert models.ask_to_download(str(fake_model)) is False
     present = config.models_dir() / "ggml-small.bin"
     present.parent.mkdir(parents=True)
     present.write_bytes(b"x")
     assert models.ask_to_download("small") is False
-    assert sys.stderr.getvalue() == ""
+    assert err.getvalue() == ""

@@ -25,7 +25,9 @@ def no_vad_config(tmp_path):
 def test_cli_prints_the_sentence_from_an_aiff(cli, real_model, say_wav, tmp_path, no_vad_config):
     say_wav(SENTENCE)  # skips cleanly where `say` is missing
     aiff = tmp_path / "hello.aiff"
-    subprocess.run([shutil.which("say"), "-o", str(aiff), SENTENCE], check=True)
+    say = shutil.which("say")
+    assert say  # say_wav above skips without it
+    subprocess.run([say, "-o", str(aiff), SENTENCE], check=True)
     result = cli("-m", real_model, aiff)
     assert result.code == 0, result.err
     got = words(result.out)

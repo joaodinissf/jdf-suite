@@ -18,7 +18,7 @@ def test_defaults_match_the_product_decisions():
 def test_options_are_frozen_and_fillers_are_not_shared():
     a, b = TranscribeOptions(), TranscribeOptions()
     with pytest.raises(dataclasses.FrozenInstanceError):
-        a.model = "tiny"  # type: ignore[misc]
+        a.model = "tiny"  # ty: ignore[invalid-assignment]  # the point of the test
     a.fillers["pt"] = ("tipo",)
     assert "pt" not in b.fillers
 

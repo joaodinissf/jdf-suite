@@ -25,9 +25,9 @@ class RecordingEngine(WhisperCppEngine):
         self.model = model
         self.languages: list[str] = []
 
-    def transcribe(self, wav, o):
-        self.languages.append(o.language)
-        return super().transcribe(wav, o)
+    def transcribe(self, audio_path, options):
+        self.languages.append(options.language)
+        return super().transcribe(audio_path, options)
 
 
 @pytest.fixture

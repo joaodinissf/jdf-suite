@@ -29,7 +29,7 @@ import threading
 import tty
 import wave
 from collections import deque
-from collections.abc import Iterator
+from collections.abc import Generator
 from pathlib import Path
 
 from jdf_stt import procs
@@ -210,7 +210,7 @@ def _has_audio(path: Path) -> bool:
 
 
 @contextlib.contextmanager
-def _signals_cancel() -> Iterator[None]:
+def _signals_cancel() -> Generator[None]:
     """SIGINT and SIGTERM raise KeyboardInterrupt (that is, cancel) while recording."""
     if threading.current_thread() is not threading.main_thread():
         yield
@@ -228,7 +228,7 @@ def _signals_cancel() -> Iterator[None]:
 
 
 @contextlib.contextmanager
-def _cbreak(fd: int | None) -> Iterator[None]:
+def _cbreak(fd: int | None) -> Generator[None]:
     """Keys arrive one at a time without echo (Ctrl+C still signals); restored afterwards."""
     if fd is None:
         yield

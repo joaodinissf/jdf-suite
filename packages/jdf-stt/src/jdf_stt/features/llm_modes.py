@@ -96,13 +96,14 @@ def check(o: TranscribeOptions) -> dict[str, str]:
 
 @registry.postprocessor(50)
 def rewrite(t: Transcript, o: TranscribeOptions) -> Transcript:
-    if o.mode is None:
+    mode = o.mode
+    if mode is None:
         return t
     available = check(o)
     if not t.text.strip():
         return t  # nothing said: nothing to rewrite
     language = f" (language: {t.language})" if t.language else ""
-    system = available[o.mode] + "\n\n" + _RULES.format(language=language)
+    system = available[mode] + "\n\n" + _RULES.format(language=language)
     return dataclasses.replace(t, text=llm.chat(o, system, t.text.strip()))
 
 

@@ -56,7 +56,7 @@ class FakeLlmServer(ThreadingHTTPServer):
 
 
 class _Handler(BaseHTTPRequestHandler):
-    server: FakeLlmServer
+    server: FakeLlmServer  # ty: ignore[incompatible-mutable-override]  # always the FakeLlmServer that made it
 
     def log_message(self, format, *args):  # quiet
         pass

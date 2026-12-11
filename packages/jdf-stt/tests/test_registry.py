@@ -1,4 +1,5 @@
 import argparse
+from pathlib import Path
 
 import pytest
 
@@ -25,7 +26,7 @@ def test_engines_are_discovered_from_new_files(clean_registry, add_module):
     add_module("jdf_stt.engines", "zz_demo_engine", ENGINE_MODULE)
     assert "demo" in registry.engine_names()
     engine = registry.get_engine("demo")
-    assert engine.transcribe(None, TranscribeOptions(model="m")).model == "m"
+    assert engine.transcribe(Path("unused.wav"), TranscribeOptions(model="m")).model == "m"
 
 
 def test_get_engine_returns_a_fresh_instance(clean_registry, add_module):
@@ -34,8 +35,8 @@ def test_get_engine_returns_a_fresh_instance(clean_registry, add_module):
 
 
 def test_unknown_engine_lists_the_known_ones(clean_registry):
-    registry.register_engine("b-engine", object)
-    registry.register_engine("a-engine", object)
+    registry.register_engine("b-engine", object)  # ty: ignore[invalid-argument-type]  # never instantiated
+    registry.register_engine("a-engine", object)  # ty: ignore[invalid-argument-type]
     with pytest.raises(SttError, match=r"unknown engine 'nope' \(available: a-engine, b-engine"):
         registry.get_engine("nope")
 
@@ -66,7 +67,7 @@ def test_postprocessors_run_by_order_then_registration(clean_registry):
         fn = registry.postprocessor(order)(lambda t, o, name=name: names.append(name) or t)
         assert callable(fn)
     for fn in registry.postprocessors():
-        fn(None, None)
+        fn(None, None)  # ty: ignore[invalid-argument-type]  # the stubs ignore their arguments
     assert names == ["guard", "replace", "fillers", "fillers-2", "llm"]
 
 
@@ -127,5 +128,5 @@ def test_option_checks_run_in_registration_order(clean_registry):
     seen = []
     for name in ("a", "b"):
         assert callable(registry.option_check(lambda o, name=name: seen.append((name, o))))
-    registry.check_options("OPTS")
+    registry.check_options("OPTS")  # ty: ignore[invalid-argument-type]  # a marker the checks record
     assert seen == [("a", "OPTS"), ("b", "OPTS")]

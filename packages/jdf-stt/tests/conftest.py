@@ -23,6 +23,7 @@ import sys
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -75,22 +76,22 @@ def socket_guard(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
     """
     allow_loopback = request.node.get_closest_marker("localhost") is not None
 
-    def check(address: object) -> None:
+    def check(address: Any) -> None:
         if not isinstance(address, tuple):
             return
         if allow_loopback and address[0] in LOOPBACK:
             return
         raise OSError(f"network disabled in tests (tried {address!r})")
 
-    def connect(self: socket.socket, address: object) -> None:
+    def connect(self: socket.socket, address: Any) -> None:
         check(address)
         return _real_connect(self, address)
 
-    def connect_ex(self: socket.socket, address: object) -> int:
+    def connect_ex(self: socket.socket, address: Any) -> int:
         check(address)
         return _real_connect_ex(self, address)
 
-    def create_connection(address: tuple, *args: object, **kwargs: object) -> socket.socket:
+    def create_connection(address: tuple, *args: Any, **kwargs: Any) -> socket.socket:
         check(address)  # before the real one resolves the name: no DNS either
         return _real_create_connection(address, *args, **kwargs)
 

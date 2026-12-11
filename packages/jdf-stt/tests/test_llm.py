@@ -10,6 +10,7 @@ import importlib.util
 import threading
 import time
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -19,6 +20,7 @@ from jdf_stt.types import Segment, SttError, TranscribeOptions, Transcript
 
 FAKE_LLM_SERVER = Path(__file__).parent / "fakes" / "fake_llm_server.py"
 _spec = importlib.util.spec_from_file_location("fake_llm_server", FAKE_LLM_SERVER)
+assert _spec is not None and _spec.loader is not None
 fake_llm_server = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(fake_llm_server)
 
@@ -273,7 +275,7 @@ def test_redirects_are_not_followed(monkeypatch):
     """A local server that redirects elsewhere does not get the text sent on."""
 
     class Redirect(http.server.BaseHTTPRequestHandler):
-        def log_message(self, *a):
+        def log_message(self, format: str, *args: Any) -> None:
             pass
 
         def do_GET(self):  # not Ollama

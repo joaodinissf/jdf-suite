@@ -16,6 +16,10 @@ exclude = ["packages/jdf-tab-huddle", "packages/jdf-stt-app", "packages/jdf-skil
 [tool.ty.src]
 exclude = ["packages/jdf-hooks/tests/integration/example_files/"]
 
+# jdf-stt's tests put tests/fakes on sys.path to import fake_http.
+[tool.ty.environment]
+extra-paths = ["packages/jdf-stt/tests/fakes"]
+
 # Lint tooling for the whole workspace (CI: .github/workflows/python-lint.yml).
 # Exact pins; bump by hand (>= 3 days old, see exclude-newer above).
 [dependency-groups]

@@ -33,8 +33,8 @@ jobs:
     - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
     # Ruff and ty are pinned in the root `lint` group; the shared Ruff config
     # lives in the root pyproject.toml.
-    - run: uv sync --locked --group lint
+    # --all-extras: ty must see optional imports such as jdf-stt's `mcp`.
+    - run: uv sync --locked --group lint --all-extras
     - run: uv run --locked --group lint ruff format --check
     - run: uv run --locked --group lint ruff check
-    # jdf-hooks only: jdf-stt still has known ty errors (separate follow-up).
-    - run: uv run --locked --group lint ty check packages/jdf-hooks
+    - run: uv run --locked --group lint --all-extras ty check packages/jdf-hooks packages/jdf-stt
