@@ -88,9 +88,10 @@ def check_options(o: TranscribeOptions) -> None:
     if o.llm_backend == "ollama" and not o.llm_model:
         raise SttError("Ollama needs a model name: pass --llm-model (for example --llm-model llama3.2)")
     # Whatever the backend: the URL may be an Ollama behind its OpenAI-compatible endpoint.
-    tag = o.llm_model.rpartition(":")[2] if o.llm_model and ":" in o.llm_model else ""
+    model = o.llm_model or ""
+    tag = model.rpartition(":")[2] if ":" in model else ""
     if tag == "cloud" or tag.endswith("-cloud"):
-        raise _cloud_error(o.llm_model)
+        raise _cloud_error(model)
 
 
 # What `_fetch(..., missing_ok=True)` returns for a 404 or 405, distinct from any JSON reply (even null).

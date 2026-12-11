@@ -89,14 +89,15 @@ class _FakeProc:
     ],
 )
 def test_a_pause_counts_only_after_sound(lines, stops):
-    watcher = mic._StderrWatcher(_FakeProc(lines), until_silence=True)
+    watcher = mic._StderrWatcher(_FakeProc(lines), until_silence=True)  # ty: ignore[invalid-argument-type]  # stand-in with .stderr only
     watcher.join()
     assert watcher.silence.is_set() is stops
 
 
 def test_default_command_reaches_ffmpeg_unchanged_through_the_fake(fake_bin, tmp_path):
     """The fake ffmpeg writes a wav and exits by itself: no microphone is involved."""
-    assert Path(shutil.which("ffmpeg")).parent == fake_bin.dir  # never the real ffmpeg here
+    ffmpeg = shutil.which("ffmpeg")
+    assert ffmpeg and Path(ffmpeg).parent == fake_bin.dir  # never the real ffmpeg here
     r, w = os.pipe()
     try:
         path = mic.record(TranscribeOptions(mic=True), stdin=r)
@@ -355,6 +356,7 @@ def test_the_pipe_protocol_from_a_child_process(tmp_path):
         stdout=subprocess.PIPE,
     )
     time.sleep(1.2)
+    assert proc.stdin is not None
     proc.stdin.write(b"\n")
     proc.stdin.flush()
     out, _ = proc.communicate(timeout=15)

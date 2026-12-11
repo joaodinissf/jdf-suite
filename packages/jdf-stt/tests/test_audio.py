@@ -82,8 +82,10 @@ def test_duration(tmp_path):
 @pytest.mark.ffmpeg
 def test_real_ffmpeg_converts_an_mp3(tmp_path):
     src = tmp_path / "tone.mp3"
+    ffmpeg = shutil.which("ffmpeg")
+    assert ffmpeg  # the ffmpeg marker skips without it
     subprocess.run(
-        [shutil.which("ffmpeg"), "-nostdin", "-loglevel", "error", "-f", "lavfi", "-i"]
+        [ffmpeg, "-nostdin", "-loglevel", "error", "-f", "lavfi", "-i"]
         + ["sine=frequency=440:duration=1:sample_rate=44100", "-ac", "2", str(src)],
         check=True,
     )

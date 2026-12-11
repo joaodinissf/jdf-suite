@@ -23,10 +23,11 @@ class _Server(http.server.ThreadingHTTPServer):
         self.truncate = dict(truncate)
         self.requests = []
         super().__init__(("127.0.0.1", 0), _Handler)
+        self.url = "http://127.0.0.1:%d" % self.server_address[1]
 
 
 class _Handler(http.server.BaseHTTPRequestHandler):
-    server: _Server
+    server: _Server  # ty: ignore[incompatible-mutable-override]  # always the _Server that made it
 
     def do_GET(self):  # noqa: N802 (http.server naming)
         self.server.requests.append(self.path)
@@ -51,7 +52,6 @@ class _Handler(http.server.BaseHTTPRequestHandler):
 def serve(files, truncate=None):
     """Serve `files` (url path -> bytes); yields the server, whose `.url` is the base URL."""
     server = _Server(files, truncate or {})
-    server.url = "http://127.0.0.1:%d" % server.server_address[1]
     thread = threading.Thread(target=server.serve_forever, args=(0.05,), daemon=True)
     thread.start()
     try:

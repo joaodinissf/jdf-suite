@@ -256,7 +256,8 @@ def test_stdio_session_lists_both_tools_and_transcribes(tmp_path, fake_model):
 
 
 def test_formats_list_matches_the_tool_description():
-    assert all(fmt in mcp_server.transcribe_file.__doc__ for fmt in formats.FORMATS)
+    doc = mcp_server.transcribe_file.__doc__ or ""
+    assert all(fmt in doc for fmt in formats.FORMATS)
 
 
 def test_the_format_is_rendered_by_formats(server_env, fake_model, monkeypatch):

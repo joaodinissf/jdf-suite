@@ -99,7 +99,12 @@ def find_and_replace(t: Transcript, o: TranscribeOptions) -> Transcript:
     pairs = sorted({src.casefold(): (src, dst) for src, dst in o.replacements}.values(), key=lambda p: -len(p[0]))
     alternatives = "|".join(f"({re.escape(src)})" for src, _ in pairs)
     pattern = re.compile(rf"(?<!\w)(?:{alternatives})(?!\w)", re.IGNORECASE)
-    return _rewrite(t, lambda text: pattern.sub(lambda m: pairs[m.lastindex - 1][1], text))
+
+    def replacement(m: re.Match[str]) -> str:
+        assert m.lastindex is not None  # exactly one alternative's group matched
+        return pairs[m.lastindex - 1][1]
+
+    return _rewrite(t, lambda text: pattern.sub(replacement, text))
 
 
 _CAPITAL = "\x00"

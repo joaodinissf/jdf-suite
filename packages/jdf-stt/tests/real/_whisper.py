@@ -28,6 +28,7 @@ def transcribe(model: Path, wav: Path, tmp: Path, o: TranscribeOptions) -> tuple
 
 def lavfi_wav(tmp: Path, name: str, source: str, seconds: float = 5.0) -> Path:
     wav = tmp / f"{name}.wav"
+    assert FFMPEG, "real tests skip without ffmpeg"
     subprocess.run(
         [FFMPEG, "-nostdin", "-y", "-loglevel", "error", "-f", "lavfi", "-i", source, "-t", str(seconds)]
         + ["-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", str(wav)],

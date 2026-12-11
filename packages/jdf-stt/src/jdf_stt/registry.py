@@ -17,7 +17,7 @@ import importlib
 import pkgutil
 from collections.abc import Callable
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
 
 from jdf_stt import config
 from jdf_stt.types import SttError, TranscribeOptions, Transcript
@@ -33,7 +33,7 @@ EngineFactory = Callable[[], Engine]
 CommandSetup = Callable[[argparse.ArgumentParser], Callable[[argparse.Namespace], int]]
 OptionGroup = Callable[[argparse._ArgumentGroup], None]
 Postprocessor = Callable[[Transcript, TranscribeOptions], Transcript]
-OptionCheck = Callable[[TranscribeOptions], None]
+OptionCheck = Callable[[TranscribeOptions], object]  # any return value is ignored
 
 _engines: dict[str, EngineFactory] = {}
 _commands: dict[str, tuple[str, CommandSetup]] = {}
@@ -137,7 +137,7 @@ def postprocessors() -> list[Postprocessor]:
 # Option checks ------------------------------------------------------------------
 
 
-def option_check(fn: OptionCheck) -> OptionCheck:
+def option_check[F: OptionCheck](fn: F) -> F:
     """Register `def fn(options)`, which raises `SttError` for options that cannot work.
 
     The pipeline runs every check before any audio work, so a typo fails at once
@@ -157,14 +157,14 @@ def check_options(options: TranscribeOptions) -> None:
 _FIELDS = {f.name for f in dataclasses.fields(TranscribeOptions)}
 
 
-def _freeze(value: object) -> object:
+def _freeze(value: Any) -> Any:
     if isinstance(value, list):
         return tuple(_freeze(v) for v in value)
     return value
 
 
-def _from_config(cfg: dict) -> dict:
-    values: dict = {}
+def _from_config(cfg: dict) -> dict[str, Any]:
+    values: dict[str, Any] = {}
     for key, value in cfg.get("transcribe", {}).items():
         if key not in _FIELDS:
             raise SttError(f"{config.config_path()}: [transcribe] has an unknown option {key!r}")
