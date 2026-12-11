@@ -48,10 +48,11 @@ one. Once the screen or 1Password has locked, `start` refuses to run.
 
 ## Evidence
 
-`experiment.sh full` runs two phases with no signing in between: 75 minutes
-with nudges, then a signature; 75 minutes without, then a signature. With the
-idle auto-lock at 60 minutes, the nudge phase signed and the control phase
-failed. The experiment runs `caffeinate -d` so display sleep cannot interfere.
+A one-off experiment (October 2026) ran two phases with no signing in
+between: 75 minutes with nudges, then a signature; 75 minutes without, then a
+signature. With the idle auto-lock at 60 minutes, the nudge phase signed and
+the control phase failed. It ran under `caffeinate -d` so display sleep could
+not interfere. The script is in this package's git history.
 
 `caffeinate -u` does not reset the idle timer; the synthetic mouse move does.
 
