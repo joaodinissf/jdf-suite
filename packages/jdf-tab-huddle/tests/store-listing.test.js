@@ -47,6 +47,13 @@ describe('the store listing', () => {
     expect(description).not.toMatch(/clump/i);
   });
 
+  it('uses the listing\'s title as the manifest\'s name, with short_name Huddle', () => {
+    const title = readFileSync(store('listing.md'), 'utf8').match(/^## Title: (.+)$/m)[1];
+    expect(manifest.name).toBe(title);
+    expect(manifest.name.length).toBeLessThanOrEqual(75);
+    expect(manifest.short_name).toBe('Huddle');
+  });
+
   it('has the toolbar and store icons at 16, 48 and 128 px', () => {
     const sizes = { 16: 'icons/icon16.png', 48: 'icons/icon48.png', 128: 'icons/icon128.png' };
     expect(manifest.icons).toEqual(sizes);

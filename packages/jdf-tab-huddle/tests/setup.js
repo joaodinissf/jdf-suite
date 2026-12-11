@@ -38,6 +38,7 @@ global.chrome = {
       callListeners: (...args) => messageListeners.map(fn => fn(...args)),
     },
     getURL: vi.fn((path) => `chrome-extension://test-id/${path}`),
+    getManifest: vi.fn(() => JSON.parse(readFileSync(resolve(__dirname, '../src/manifest.json'), 'utf8'))),
     onConnect: {
       addListener: vi.fn((fn) => connectListeners.push(fn)),
       callListeners: (...args) => connectListeners.forEach(fn => fn(...args)),
