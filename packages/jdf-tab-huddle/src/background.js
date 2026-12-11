@@ -4041,7 +4041,7 @@ async function showOpenLinksRefusal(tabId, reason) {
   try {
     await chrome.action.setBadgeBackgroundColor({ tabId, color: '#b3541e' });
     await chrome.action.setBadgeText({ tabId, text: '!' });
-    await chrome.action.setTitle({ tabId, title: `Huddle: ${reason}` });
+    await chrome.action.setTitle({ tabId, title: `${APP_TITLE}: ${reason}` });
   } catch (error) {
     console.log('[Huddle] Could not show why Open links as tabs did nothing:', error.message);
     return;
@@ -4049,7 +4049,8 @@ async function showOpenLinksRefusal(tabId, reason) {
   openLinksBadgeTimers.set(tabId, setTimeout(() => {
     openLinksBadgeTimers.delete(tabId);
     chrome.action.setBadgeText({ tabId, text: '' }).catch(() => {});
-    chrome.action.setTitle({ tabId, title: 'Huddle' }).catch(() => {});
+    // Back to the default tooltip, which is the manifest's name (there is no default_title).
+    chrome.action.setTitle({ tabId, title: chrome.runtime.getManifest().name }).catch(() => {});
   }, OPEN_LINKS_BADGE_MS));
 }
 

@@ -50,6 +50,7 @@ Heavy-tab power users: people who keep dozens to hundreds of tabs across several
 ## Brand Commitments
 
 - The user-facing name is **Huddle**; the package slug is `jdf-tab-huddle`. The old name "Tab Organizer" is retired.
+- From v1.0.0 the manifest's `name` is **Huddle — tab organizer**, because the Chrome Web Store shows it as the listing title (and Chrome shows it in the install dialog, at `chrome://extensions` and as the toolbar tooltip). `short_name` and every other surface say Huddle.
 - The chosen direction for the redesign ([#16](https://github.com/joaodinissf/jdf-suite/issues/16)) is to grow the identity from the product's own metaphors: **huddle** (gathering scattered things together) and **nap** (snooze, sleeping tabs, the nap room). The snooze and nap-room copy is the established voice: human, specific, and honest about counts.
 
 ## Evidence on Hand
@@ -57,7 +58,7 @@ Heavy-tab power users: people who keep dozens to hundreds of tabs across several
 - Feature documentation: `README.md` and the specs in `specs/` (tab snoozing, extract to tab groups, reconciler-based updates, Split View Compact).
 - Unit tests and Playwright e2e tests that describe behaviour ([docs/TESTS.MD](docs/TESTS.MD)).
 - An Impeccable audit and critique of the interface is the baseline for the redesign.
-- There are no users outside the maintainer yet, and no testimonials or usage data. The store listing for v1.0.0 is drafted in [`store/`](store/README.md), unpublished; its screenshots use invented tabs on `example.com` addresses. Future work must not invent users, testimonials or usage.
+- There are no users outside the maintainer yet, and no testimonials or usage data. The store listing for v1.0.0 is in [`store/`](store/README.md), ready for an Unlisted submission; its screenshots use invented tabs on `example.com` addresses. Future work must not invent users, testimonials or usage.
 
 ## Product Principles
 

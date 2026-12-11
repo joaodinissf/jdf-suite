@@ -1,3 +1,4 @@
+import { readFileSync } from 'fs';
 import { test } from '../fixtures/extension.js';
 import { expect } from '@playwright/test';
 import { installFakeOpenRouter, siteUrls, GOOD_KEY } from '../helpers/fake-openrouter.js';
@@ -20,13 +21,16 @@ async function startedPage(context, sw) {
   return page;
 }
 
+// Chrome names an extension's isolated world after the manifest's name.
+const MANIFEST_NAME = JSON.parse(readFileSync(new URL('../../src/manifest.json', import.meta.url), 'utf8')).name;
+
 // Evaluates `expression` in Huddle's content-script world of `page`.
 async function inContentScript(context, page, expression) {
   const cdp = await context.newCDPSession(page);
   const worlds = [];
   cdp.on('Runtime.executionContextCreated', (e) => worlds.push(e.context));
   await cdp.send('Runtime.enable');
-  const isHuddle = (c) => c.auxData && c.auxData.type === 'isolated' && c.name === 'Huddle';
+  const isHuddle = (c) => c.auxData && c.auxData.type === 'isolated' && c.name === MANIFEST_NAME;
   await expect.poll(() => worlds.some(isHuddle)).toBe(true);
   const r = await cdp.send('Runtime.evaluate', {
     expression, contextId: worlds.find(isHuddle).id, awaitPromise: true, returnByValue: true,

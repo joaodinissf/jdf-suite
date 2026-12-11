@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Huddle",
+  "name": "Huddle — tab organizer",
   "short_name": "Huddle",
-  "version": "0.9.0",
+  "version": "1.0.0",
   "description": "Organize your browser tabs: sort, group, de-duplicate, snooze, and open links as tabs. Optional AI suggestions for groups.",
   "minimum_chrome_version": "147",
   "permissions": [

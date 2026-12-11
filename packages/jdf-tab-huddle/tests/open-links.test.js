@@ -110,7 +110,7 @@ describe('the open-links shortcut', () => {
     expect(chrome.action.setTitle).toHaveBeenCalledWith({ tabId: 7, title: `Huddle: ${RESTRICTED}` });
     vi.advanceTimersByTime(OPEN_LINKS_BADGE_MS);
     expect(chrome.action.setBadgeText).toHaveBeenLastCalledWith({ tabId: 7, text: '' });
-    expect(chrome.action.setTitle).toHaveBeenLastCalledWith({ tabId: 7, title: 'Huddle' });
+    expect(chrome.action.setTitle).toHaveBeenLastCalledWith({ tabId: 7, title: 'Huddle — tab organizer' });
   });
 
   test('a refusal in a second tab does not leave the first tab stuck on "!"', async () => {
@@ -120,7 +120,7 @@ describe('the open-links shortcut', () => {
     await Promise.all(chrome.commands.onCommand.callListeners('open-links', { id: 9 }));
     vi.advanceTimersByTime(OPEN_LINKS_BADGE_MS);
     expect(chrome.action.setBadgeText).toHaveBeenCalledWith({ tabId: 7, text: '' });
-    expect(chrome.action.setTitle).toHaveBeenCalledWith({ tabId: 7, title: 'Huddle' });
+    expect(chrome.action.setTitle).toHaveBeenCalledWith({ tabId: 7, title: 'Huddle — tab organizer' });
     expect(chrome.action.setBadgeText).toHaveBeenCalledWith({ tabId: 9, text: '' });
   });
 
