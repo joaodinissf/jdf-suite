@@ -6,6 +6,15 @@
 
 A comprehensive Git hooks framework with an **interactive CLI** to set up hooks for any project. Supports both **lefthook** and **pre-commit** for fast local development with standardized CI/CD validation.
 
+> **Release status:** PyPI has 1.0.0 and 1.0.1. Versions 1.1.0 to 1.4.1 exist only on `main`
+> and are unreleased, so `uvx jdf-hooks` and `pip install jdf-hooks` give you 1.0.1, which
+> has only `setup`: the `adopt`, `doctor`, `check` and `update` commands this README describes
+> came later. To use `main` now, run it from source:
+>
+> ```bash
+> uvx --from 'git+https://github.com/joaodinissf/jdf-suite#subdirectory=packages/jdf-hooks' jdf-hooks setup
+> ```
+
 ## Quick Start
 
 ```bash
