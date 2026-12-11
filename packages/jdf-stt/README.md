@@ -6,7 +6,9 @@ no telemetry. The only network use is downloading models, each checked against a
 sha256: Whisper models only when you start it, and the 0.8 MB voice-activity model automatically
 (see [Models](#models)).
 
-Status: v0.1.0, the first release ([jdf-suite#30](https://github.com/joaodinissf/jdf-suite/issues/30)). macOS on Apple silicon first; transcribing files also works on Linux.
+Status: unreleased. v0.1.0 will be the first release, on PyPI
+([jdf-suite#30](https://github.com/joaodinissf/jdf-suite/issues/30)); until then, install it from
+source. macOS on Apple silicon first; transcribing files also works on Linux.
 
 ## Install
 
@@ -17,15 +19,27 @@ jdf-stt is a Python command-line tool with no Python dependencies. It runs `whis
 brew install whisper-cpp ffmpeg
 ```
 
-Then run it with [uv](https://docs.astral.sh/uv/), without installing anything else:
+Then install it from this repository with [uv](https://docs.astral.sh/uv/), which puts `jdf-stt`
+on your PATH:
 
 ```sh
-uvx jdf-stt talk.m4a          # transcribe a file and print the text
-uvx jdf-stt --mic             # dictate: Enter stops and transcribes, Esc or Ctrl+C cancels
-uvx jdf-stt --help            # every command and option
+uv tool install 'git+https://github.com/joaodinissf/jdf-suite#subdirectory=packages/jdf-stt'
 ```
 
-To keep it on your PATH, `uv tool install jdf-stt` (the MCP server needs `uv tool install 'jdf-stt[mcp]'`).
+For the MCP server, install the `mcp` extra instead:
+
+```sh
+uv tool install 'jdf-stt[mcp] @ git+https://github.com/joaodinissf/jdf-suite#subdirectory=packages/jdf-stt'
+```
+
+Then:
+
+```sh
+jdf-stt talk.m4a          # transcribe a file and print the text
+jdf-stt --mic             # dictate: Enter stops and transcribes, Esc or Ctrl+C cancels
+jdf-stt --help            # every command and option
+```
+
 The first transcription asks before downloading the default model (`small`, about 490 MB); see Models.
 
 ## Quick start
@@ -298,16 +312,17 @@ jdf-stt watch ~/Recordings --once             # one pass, then exit (for cron or
 
 `jdf-stt mcp` runs a local [MCP](https://modelcontextprotocol.io) server on stdio, so an AI
 assistant on your Mac can transcribe files with your local model. It needs the optional `mcp`
-extra (the official MCP SDK; the rest of jdf-stt has no dependencies):
+extra (the official MCP SDK; the rest of jdf-stt has no dependencies), installed as shown in
+[Install](#install):
 
 ```sh
-uvx --from 'jdf-stt[mcp]' jdf-stt mcp
+jdf-stt mcp
 ```
 
 To add it to Claude Code, for example:
 
 ```sh
-claude mcp add jdf-stt -- uvx --from 'jdf-stt[mcp]' jdf-stt mcp
+claude mcp add jdf-stt -- jdf-stt mcp
 ```
 
 Two tools:

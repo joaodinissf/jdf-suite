@@ -155,7 +155,7 @@ def test_without_the_extra_the_command_says_how_to_install(cli, monkeypatch):
     hide_mcp(monkeypatch)
     result = cli("mcp")
     assert result.code == 1
-    assert "uvx --from 'jdf-stt[mcp]' jdf-stt mcp" in result.err
+    assert "jdf-stt[mcp]" in result.err
     assert result.out == ""
 
 
