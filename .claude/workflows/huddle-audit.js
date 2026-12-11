@@ -14,21 +14,21 @@ export const meta = {
 }
 
 // Usage (run the stages in order; each reads the previous stage's files):
-//   Workflow({ name: 'huddle-audit', args: { stage: 'map-backend',    out: '/abs/dir' } })
-//   Workflow({ name: 'huddle-audit', args: { stage: 'frontend-tests', out: '/abs/dir' } })
-//   Workflow({ name: 'huddle-audit', args: { stage: 'verify-report',  out: '/abs/dir' } })
+//   Workflow({ name: 'huddle-audit', args: { stage: 'map-backend',    repo: '/abs/jdf-suite', out: '/abs/dir' } })
+//   Workflow({ name: 'huddle-audit', args: { stage: 'frontend-tests', repo: '/abs/jdf-suite', out: '/abs/dir' } })
+//   Workflow({ name: 'huddle-audit', args: { stage: 'verify-report',  repo: '/abs/jdf-suite', out: '/abs/dir' } })
+// args.repo: the absolute path of the jdf-suite checkout to audit (`git rev-parse --show-toplevel`).
 // args.out: an absolute directory outside the repo for this run's files.
-// args.repo (optional): the jdf-suite checkout; defaults to the path below.
 // args.tools (optional): { semgrep, impeccable, stryker } booleans, default all true.
 
 const A = args || {}
 const STAGE = A.stage
 const OUT = A.out
-const REPO = A.repo || '/Users/joao/Git/jdf/jdf-suite'
+const REPO = A.repo
 const PKG = `${REPO}/packages/jdf-tab-huddle`
 const TOOLS = { semgrep: true, impeccable: true, stryker: true, ...(A.tools || {}) }
-if (!['map-backend', 'frontend-tests', 'verify-report'].includes(STAGE) || !OUT) {
-  throw new Error("args: { stage: 'map-backend' | 'frontend-tests' | 'verify-report', out: '/absolute/dir' } required")
+if (!['map-backend', 'frontend-tests', 'verify-report'].includes(STAGE) || !OUT || !REPO) {
+  throw new Error("args: { stage: 'map-backend' | 'frontend-tests' | 'verify-report', repo: '/absolute/jdf-suite', out: '/absolute/dir' } required")
 }
 
 // Third-party method files, read live from GitHub at a pinned commit (never installed).
