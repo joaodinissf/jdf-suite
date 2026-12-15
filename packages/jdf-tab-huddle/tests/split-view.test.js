@@ -223,6 +223,12 @@ describe('planCompactPairs', () => {
     expect(planCompactPairs(tabs)).toEqual([[1, 2]]);
   });
 
+  test('pinned tabs are never paired, not even with each other', () => {
+    const pinned = [tab(0, { pinned: true }), tab(1, { pinned: true }), tab(2, { pinned: true }), tab(3, { pinned: true })];
+    expect(planCompactPairs(pinned)).toEqual([]);
+    expect(planCompactPairs([...pinned, tab(4), tab(5)])).toEqual([[4, 5]]);
+  });
+
   test('never pairs across group boundaries, including loose-to-group', () => {
     const tabs = [
       tab(0), tab(1, { groupId: 7 }), tab(2, { groupId: 7 }),

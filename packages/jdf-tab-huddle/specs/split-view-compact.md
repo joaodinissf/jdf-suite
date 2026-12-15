@@ -28,16 +28,16 @@ A `grid2` row, `#splitViewRow`, sits under the Sort / Deduplicate / Ungroup row.
 
 | Button ID | Label | Hotkey | Disabled when |
 |---|---|---|---|
-| `compactWindow` | Compact | V | fewer than two tabs in the window are outside a split |
+| `compactWindow` | Compact | V | fewer than two unpinned tabs in the window are outside a split |
 | `expandWindow` | Expand | J | no tab in the window is in a split |
 
 Both actions are mode-independent: they ignore the Groups/Flat toggle.
 
 ### Compact
 
-`planCompactPairs(tabs)` works in tab-strip order and never moves a tab. Chrome only splits two adjacent tabs with matching `pinned`, `groupId` and `windowId`, neither already in a split. So the strip is cut into runs:
+`planCompactPairs(tabs)` works in tab-strip order and never moves a tab. Pinned tabs are left out: they are never paired, with each other or with anything else, so Compact and Huddle up leave the pinned part of the strip as it is. Chrome only splits two adjacent tabs with matching `pinned`, `groupId` and `windowId`, neither already in a split. So the rest of the strip is cut into runs:
 
-- a new run starts at every change of pinned state or group;
+- a new run starts at every change of group;
 - a tab already in a split ends the current run and is left alone;
 - within a run, tabs pair as (0,1), (2,3), …, and an odd tab at the end stays unpaired.
 
@@ -54,7 +54,7 @@ Both actions are mode-independent: they ignore the Groups/Flat toggle.
 ## Testing
 
 - **Unit** (`tests/split-view.test.js`, `tests/popup.test.js`, `tests/keyboard.test.js`):
-  - pairing rules: runs, odd leftovers, pinned and group boundaries, existing splits, index order;
+  - pairing rules: runs, odd leftovers, pinned tabs left out, group boundaries, existing splits, index order;
   - per-pair calls and error tolerance;
   - the unsupported path;
   - row visibility and disabled states;

@@ -458,6 +458,12 @@ describe('Popup Script', () => {
       expect(document.getElementById('huddleUpWindow').disabled).toBe(true);
     });
 
+    test('pinned tabs do not count towards Compact', () => {
+      withSplitApi();
+      updateSplitViewButtons([{ ...tab(1), pinned: true }, { ...tab(2), pinned: true }, tab(3)]);
+      expect(document.getElementById('compactWindow').disabled).toBe(true);
+    });
+
     test('a window already fully split disables Compact and enables Expand', () => {
       withSplitApi();
       updateSplitViewButtons([tab(1, 5), tab(2, 5), tab(3)]);

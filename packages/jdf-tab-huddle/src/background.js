@@ -2444,21 +2444,22 @@ function splitWriteSupported() {
     typeof chrome.tabs.unsplit === 'function';
 }
 
-// Pair neighbouring tabs for Compact without moving anything. Chrome only
-// splits two adjacent tabs that share pinned state and group, so the strip is
-// cut into runs at every pinned/group change and at every tab already in a
-// split; each run pairs (0,1), (2,3), … and an odd last tab stays unpaired.
+// Pair neighbouring tabs for Compact without moving anything. Pinned tabs are
+// left as they are. Chrome only splits two adjacent tabs in the same group,
+// so the strip is cut into runs at every group change and at every tab
+// already in a split; each run pairs (0,1), (2,3), … and an odd last tab
+// stays unpaired.
 function planCompactPairs(tabs) {
   const ordered = [...tabs].sort((a, b) => a.index - b.index);
   const pairs = [];
   let pending = null;
 
   for (const tab of ordered) {
-    if (tabSplitViewId(tab) !== null) {
+    if (tab.pinned || tabSplitViewId(tab) !== null) {
       pending = null;
       continue;
     }
-    if (pending && pending.pinned === tab.pinned && pending.groupId === tab.groupId) {
+    if (pending && pending.groupId === tab.groupId) {
       pairs.push([pending.id, tab.id]);
       pending = null;
     } else {
