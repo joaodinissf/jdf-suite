@@ -18,7 +18,7 @@ Every action works in one of two modes, chosen at the top of the popup:
 - **Sort**: sort the window's tabs by URL.
 - **Deduplicate**: close duplicate tabs in the window. In Groups mode the same page in two different groups is kept; duplicates inside one group are closed.
 - **Ungroup**: remove every tab group in the window.
-- **Compact** and **Expand** (Chrome 155+): pair neighbouring tabs into Split Views, (1,2), (3,4), …, without moving any tab, and separate them again. Chrome only splits two adjacent tabs with the same pinned state and group, so pairing restarts at every pinned or group boundary and at every tab already in a split; an odd tab left at the end of a run stays as it is. Expand separates every Split View in the window, including ones you made yourself.
+- **Compact** and **Expand** (Chrome 155+): pair neighbouring tabs into Split Views, (1,2), (3,4), …, without moving any tab, and separate them again. Pinned tabs are never paired. Chrome only splits two adjacent tabs in the same group, so pairing restarts at every group boundary and at every tab already in a split; an odd tab left at the end of a run stays as it is. Expand separates every Split View in the window, including ones you made yourself.
 - **Huddle up** (**H**, Chrome 155+): Expand, Deduplicate and Compact in one go. Every Split View in the window is separated, duplicates close, the tabs are sorted, and neighbours are paired again from scratch. It follows Groups or Flat like Deduplicate. It ends exactly as those three would, but changes only what differs: it works out the result first, then closes the duplicates, moves only the tabs that are out of order, and leaves pairs that are already right, so running it on a window that's already huddled changes nothing, and a few new tabs cost a few moves.
 - Compact, Expand and Huddle up appear only where Chrome can create Split Views.
 
@@ -34,7 +34,7 @@ Every action works in one of two modes, chosen at the top of the popup:
 - **Deduplicate globally**: remove duplicates across every window. With Huddle allowed in Incognito, regular and incognito windows are deduplicated separately: a page open in both keeps both.
 
 **What Huddle never tramples**
-- Pinned tabs are never moved or closed.
+- Pinned tabs are never moved or closed, and Compact and Huddle up never pair them into Split Views.
 - Split Views: sorting keeps a pair together, positioned by its left tab, and deduplicating keeps the Split View copy of a duplicated page. Chrome dissolves a split whenever one of its tabs moves, so on Chrome 155+ Huddle records the pairs before sorting, deduplicating, organizing with AI, extracting, splitting domains or merging windows, and splits them again afterwards, when both tabs are still open, adjacent, and share window, pinned state and group. Huddle never moves tabs to make that possible. On older Chrome pairs are kept adjacent but not re-split.
 - Special pages (`chrome://`, `file:`, `data:` and others) are handled like any other tab.
 - The All windows section hides when only one window is open.
@@ -221,7 +221,7 @@ Spec files that load the extension into a real browser:
 | popup-ui | Mode switching, button visibility, no text below 10.5px but the key badges |
 | confirmation-dialog | Confirm/cancel flow, the result shown in the dialog, keyboard |
 | flatten-window | Ungrouping, pinned immunity |
-| split-view-compact | Compact then Expand; pinned/group runs, existing splits, no tab moves; Huddle up separates, deduplicates, sorts and pairs again (skips below Chrome 155) |
+| split-view-compact | Compact then Expand; pinned tabs left alone, group runs, existing splits, no tab moves; Huddle up separates, deduplicates, sorts and pairs again (skips below Chrome 155) |
 | huddle-up | Huddle up in real Chrome: on 25 random windows per mode (pins, groups, Split Views, duplicates) the planned version ends exactly as Expand, Deduplicate and Compact done in turn, without falling back; a huddled 60-tab window is left alone, and three new tabs cost three moves (skips below Chrome 155) |
 | split-view-repair | Splits survive sort (both modes), merge and extract; a separated pair is not forced back together (skips below Chrome 155) |
 | keyboard | Popup hotkey dispatch |

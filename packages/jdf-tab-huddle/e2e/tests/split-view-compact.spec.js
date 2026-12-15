@@ -53,7 +53,7 @@ test('1: Compact pairs neighbours and leaves the odd tab; Expand separates them'
   expect(expanded.map(t => t.id)).toEqual(compacted.slice(0, 6).map(t => t.id));
 });
 
-test('2: Compact pairs only within pinned/group runs, skips existing splits, never moves tabs; Expand clears every split', async ({ sw, context, extensionId }) => {
+test('2: Compact leaves pinned tabs alone, pairs only within group runs, skips existing splits, never moves tabs; Expand clears every split', async ({ sw, context, extensionId }) => {
   const [p1, p2, p3, u1, g1, g2, g3, s1, s2, u2] = await createTabs(sw, [
     URLS.EXAMPLE_A, URLS.EXAMPLE_B, URLS.EXAMPLE_C,
     URLS.TEST_A,
@@ -74,19 +74,17 @@ test('2: Compact pairs only within pinned/group runs, skips existing splits, nev
   const popup = await openPopup(context, extensionId);
   const popupTab = (await getWindowTabs(sw, windowId)).find(t => !before.some(b => b.id === t.id));
   await clickPopupButton(popup, 'compactWindow');
-  // Expected new splits: (p1,p2), (reset,u1), (g1,g2), (u2,popup); plus the existing s1=s2.
+  // Expected new splits: (reset,u1), (g1,g2), (u2,popup); plus the existing s1=s2. No pinned tab is paired.
   const after = await waitForCondition(async () => {
     const tabs = await getWindowTabs(sw, windowId);
-    return splitIds(tabs).size === 5 ? tabs : null;
+    return splitIds(tabs).size === 4 ? tabs : null;
   });
   const t = byId(after);
   const reset = before.find(b => !b.pinned && b.groupId === -1 && b.splitViewId === -1 && ![u1, u2].includes(b.id));
 
-  expect(t[p1].splitViewId).not.toBe(-1);
-  expect(t[p1].splitViewId).toBe(t[p2].splitViewId);
-  expect(t[p3].splitViewId).toBe(-1); // odd tab at the end of the pinned run
+  for (const id of [p1, p2, p3]) expect(t[id].splitViewId).toBe(-1); // pinned tabs are never paired
   expect(t[reset.id].splitViewId).not.toBe(-1);
-  expect(t[reset.id].splitViewId).toBe(t[u1].splitViewId); // p3 never pairs across the pinned boundary
+  expect(t[reset.id].splitViewId).toBe(t[u1].splitViewId); // the first unpinned tabs pair with each other
   expect(t[g1].splitViewId).not.toBe(-1);
   expect(t[g1].splitViewId).toBe(t[g2].splitViewId);
   expect(t[g3].splitViewId).toBe(-1); // odd tab at the end of the group run

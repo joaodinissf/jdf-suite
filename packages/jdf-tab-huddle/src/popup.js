@@ -693,7 +693,7 @@ function updateSplitViewButtons(tabs) {
   row.hidden = !supported;
   if (!supported) return;
   const isSplit = t => t.splitViewId != null && t.splitViewId !== -1;
-  document.getElementById('compactWindow').disabled = tabs.filter(t => !isSplit(t)).length < 2;
+  document.getElementById('compactWindow').disabled = tabs.filter(t => !t.pinned && !isSplit(t)).length < 2;
   document.getElementById('expandWindow').disabled = !tabs.some(isSplit);
   document.getElementById('huddleUpWindow').disabled = tabs.length < 2;
 }
