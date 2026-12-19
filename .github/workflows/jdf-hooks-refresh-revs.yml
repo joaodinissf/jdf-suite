@@ -24,7 +24,7 @@ jobs:
       run: uv run python scripts/refresh_revs.py
     - name: Run unit tests against the refreshed fragments
       run: uv run --group dev pytest tests/test_generate.py -q
-    - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+    - uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
       with:
         commit-message: 'chore(hooks): refresh pre-commit revs'
         title: 'chore(hooks): refresh pre-commit revs'
