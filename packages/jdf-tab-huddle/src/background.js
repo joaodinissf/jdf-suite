@@ -1569,6 +1569,18 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   } else if (message.action === 'extractAllDomainsConfirmation') {
     handleExtractAllDomainsConfirmation(message, sender, sendResponse);
     return true; // async response
+  } else if (message.action === 'countHibernation') {
+    handleCountHibernation(message.windowId, sendResponse);
+    return true; // async response
+  } else if (message.action === 'wakeTabs') {
+    handleWakeTabs(message, sendResponse);
+    return true; // async response
+  } else if (message.action === 'wakeTabsConfirmation') {
+    handleWakeTabsConfirmation(message, sender, sendResponse);
+    return true; // async response
+  } else if (message.action === 'hibernateTabs') {
+    handleHibernateTabs(message, sendResponse);
+    return true; // async response
   } else if (message.action === 'moveAllToSingleWindow') {
     handleMoveAllToSingleWindow(message, sendResponse);
     return true; // Keep message channel open for async response
@@ -2043,7 +2055,8 @@ async function analyzeDomainDistribution(excludeTabId) {
   }
 }
 
-// A Split domains request waiting for its dialog's answer is saved in
+// A Split domains request (or a request to wake many tabs, see
+// handleWakeTabs) waiting for its dialog's answer is saved in
 // storage.session under the dialog tab's id, so the answer works the same
 // whether or not the worker was stopped while the dialog was open.
 function splitConfirmKey(tabId) {
@@ -4062,6 +4075,201 @@ async function handleCommand(command, tab) {
 }
 
 chrome.commands.onCommand.addListener(handleCommand);
+
+// ============================================================
+// Wake / hibernate
+// ============================================================
+// A hibernating tab stays in the tab strip but its page is unloaded, by
+// Chrome's Memory Saver, by an extension that opens its tabs that way, or by
+// Huddle here. (A snoozed tab is closed, and reopened later.) Chrome has no
+// call to wake a tab without switching to it, so waking is a reload, sent to
+// hibernating tabs only: a page that is already loaded is left as it is.
+
+const HIBERNATION_SCOPES = ['window', 'all'];
+// Above this many tabs, waking asks first in the confirmation dialog.
+const WAKE_CONFIRM_ABOVE = 10;
+// At most this many woken tabs load at a time. One that is still loading
+// after WAKE_LOAD_WAIT_MS gives up its place, so a slow page holds nothing up.
+const WAKE_AT_ONCE = 5;
+const WAKE_LOAD_WAIT_MS = 5000;
+const WAKE_POLL_MS = 200;
+
+function isHibernating(tab) {
+  return tab.discarded === true || tab.status === 'unloaded';
+}
+
+function tabsInScope(tabs, scope, windowId) {
+  return scope === 'all' ? tabs : tabs.filter((t) => t.windowId === windowId);
+}
+
+// Whether a tab may hibernate, given the active tab of every window. Never one
+// in view (an active tab, or the other half of its Split View: Chrome would
+// unload it in front of the user), playing sound, still loading, pinned,
+// marked by an extension as not to be discarded, or a page of Huddle's own.
+// Chrome doesn't say which tabs hold unsaved text or a silent call; the
+// popup warns about those.
+function mayHibernate(tab, activeTabs) {
+  const isSplit = tab.splitViewId != null && tab.splitViewId !== -1;
+  return !isHibernating(tab)
+    && !tab.active
+    && !(isSplit && activeTabs.some((t) => t.splitViewId === tab.splitViewId))
+    && !tab.audible
+    && tab.status !== 'loading'
+    && !tab.pinned
+    && tab.autoDiscardable !== false
+    && !(tab.url || '').startsWith(chrome.runtime.getURL(''));
+}
+
+function tabsToHibernate(tabs, scope, windowId) {
+  const activeTabs = tabs.filter((t) => t.active);
+  return tabsInScope(tabs, scope, windowId).filter((t) => mayHibernate(t, activeTabs));
+}
+
+function checkHibernationScope(scope) {
+  if (!HIBERNATION_SCOPES.includes(scope)) throw new Error('Unknown set of tabs');
+}
+
+// How many tabs each scope would wake and hibernate, for the popup's picker.
+async function handleCountHibernation(messageWindowId, sendResponse) {
+  try {
+    const windowId = popupWindowId(messageWindowId);
+    const tabs = await chrome.tabs.query({});
+    const wake = {};
+    const hibernate = {};
+    for (const scope of HIBERNATION_SCOPES) {
+      wake[scope] = tabsInScope(tabs, scope, windowId).filter(isHibernating).length;
+      hibernate[scope] = tabsToHibernate(tabs, scope, windowId).length;
+    }
+    sendResponse({ success: true, wake, hibernate });
+  } catch (error) {
+    console.error('[Huddle] Error in countHibernation:', error);
+    sendResponse({ success: false, error: error.message });
+  }
+}
+
+// Resolves once the tab has loaded, is gone, or has had its time.
+async function waitForWokenTab(tabId) {
+  const deadline = Date.now() + WAKE_LOAD_WAIT_MS;
+  while (Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, WAKE_POLL_MS));
+    try {
+      if ((await chrome.tabs.get(tabId)).status === 'complete') return;
+    } catch (_e) {
+      return; // closed meanwhile
+    }
+  }
+}
+
+// Reload these tabs, a few at a time. Resolves once every reload has started,
+// with { woken, failed }: the last pages may still be loading.
+async function wakeTabsById(tabIds) {
+  const queue = [...tabIds];
+  let woken = 0;
+  let failed = 0;
+  const wakeNext = async () => {
+    while (queue.length > 0) {
+      const tabId = queue.shift();
+      try {
+        await chrome.tabs.reload(tabId);
+        woken++;
+      } catch (error) {
+        failed++;
+        console.warn('[Huddle] Could not wake a tab:', error.message);
+        continue;
+      }
+      if (queue.length > 0) await waitForWokenTab(tabId);
+    }
+  };
+  await Promise.all(Array.from({ length: WAKE_AT_ONCE }, wakeNext));
+  return { woken, failed };
+}
+
+// Wake a scope's hibernating tabs. Above WAKE_CONFIRM_ABOVE it opens the
+// confirmation dialog and replies { pending: true }, as Split domains does.
+// The request saved for the dialog is the scope, not the tabs: a tab gets a new
+// id each time it is unloaded.
+async function handleWakeTabs(message, sendResponse) {
+  try {
+    checkHibernationScope(message.scope);
+    const windowId = popupWindowId(message.windowId);
+    const tabs = await chrome.tabs.query({});
+    const tabIds = tabsInScope(tabs, message.scope, windowId).filter(isHibernating).map((t) => t.id);
+    if (tabIds.length > WAKE_CONFIRM_ABOVE) {
+      const from = tabs.find((t) => t.windowId === windowId && t.active);
+      const params = new URLSearchParams({ request: 'wake', tabs: String(tabIds.length) });
+      const confirmTab = await chrome.tabs.create({
+        windowId,
+        url: chrome.runtime.getURL(`confirmation-dialog.html?${params.toString()}`),
+        active: true,
+        // Closing the dialog goes back to the tab it was opened over.
+        ...(from ? { openerTabId: from.id } : {}),
+      });
+      await chrome.storage.session.set({ [splitConfirmKey(confirmTab.id)]: { wakeScope: message.scope, windowId } });
+      sendResponse({ success: true, pending: true });
+      return;
+    }
+    sendResponse({ success: true, ...(await wakeTabsById(tabIds)) });
+  } catch (error) {
+    console.error('[Huddle] Error in wakeTabs:', error);
+    sendResponse({ success: false, error: error.message });
+  }
+}
+
+// The dialog's answer to handleWakeTabs. It wakes the scope's tabs that are
+// hibernating by then.
+async function handleWakeTabsConfirmation(message, sender, sendResponse) {
+  const tabId = sender && sender.tab ? sender.tab.id : undefined;
+  try {
+    const key = splitConfirmKey(tabId);
+    const stored = (await chrome.storage.session.get(key))[key];
+    await chrome.storage.session.remove(key);
+    if (!message.confirmed) {
+      sendResponse({ success: true, cancelled: true });
+      if (tabId !== undefined) chrome.tabs.remove(tabId).catch(() => {});
+      return;
+    }
+    if (!stored || !stored.wakeScope) {
+      sendResponse({ success: false, expired: true, error: 'This request has ended. Close this tab and wake the tabs again.' });
+      return;
+    }
+    const tabs = await chrome.tabs.query({});
+    const tabIds = tabsInScope(tabs, stored.wakeScope, stored.windowId).filter(isHibernating).map((t) => t.id);
+    sendResponse({ success: true, ...(await wakeTabsById(tabIds)) });
+  } catch (error) {
+    console.error('[Huddle] Error in wakeTabs confirmation:', error);
+    sendResponse({ success: false, error: `Couldn't wake tabs: ${error.message}` });
+  }
+}
+
+// Unload a scope's tabs. They stay in the tab strip, and load again when they
+// are opened or woken.
+async function handleHibernateTabs(message, sendResponse) {
+  try {
+    checkHibernationScope(message.scope);
+    const windowId = popupWindowId(message.windowId);
+    const targets = tabsToHibernate(await chrome.tabs.query({}), message.scope, windowId);
+    let hibernated = 0;
+    let failed = 0;
+    for (const { id } of targets) {
+      try {
+        // Looked at again right before: the user may have switched to it, or
+        // it may have started to play, while the others were unloaded.
+        const [tab, activeTabs] = await Promise.all([chrome.tabs.get(id), chrome.tabs.query({ active: true })]);
+        if (!mayHibernate(tab, activeTabs)) continue;
+        // Chrome may also answer with no tab when it unloaded nothing.
+        if (await chrome.tabs.discard(id)) hibernated++;
+        else failed++;
+      } catch (error) {
+        failed++;
+        console.warn('[Huddle] Could not hibernate a tab:', error.message);
+      }
+    }
+    sendResponse({ success: true, hibernated, failed });
+  } catch (error) {
+    console.error('[Huddle] Error in hibernateTabs:', error);
+    sendResponse({ success: false, error: error.message });
+  }
+}
 
 // ============================================================
 // Tab Snoozing — Top-level listener registrations (MV3: sync at top level)

@@ -43,6 +43,14 @@ Every action works in one of two modes, chosen at the top of the popup:
 - The popup's **Sleeping** list shows what's asleep, with **Wake now** (digits 1–9) and **Discard**, which you can Undo. The **nap room** is the full-page list.
 - A wake removes its snooze only once its tabs have reopened, so a wake cut short by a crash, a quit or an update is simply done again: a few tabs may reopen twice, but none is lost.
 
+### Hibernate and wake tabs
+
+A hibernated tab stays in the tab strip, but its page is unloaded until you open it. Chrome's Memory Saver does the same. (A snoozed tab is closed, and reopened later.)
+
+- **Hibernate or wake tabs…** (**Q**), under Snooze, says how many tabs hibernate now and opens a panel: **Hibernate others** and **Wake**, for this window on the left and all windows on the right, each with the number of tabs it covers.
+- **Hibernate others** unloads tabs to free memory. It leaves alone the tab in view in each window (both halves of a Split View), pinned tabs, tabs playing sound or still loading, and tabs an extension marked as not to be discarded. **Text you typed and didn't save is lost, and a call where nobody is speaking ends**: Chrome doesn't tell Huddle about either.
+- **Wake** reloads hibernated tabs only, in the background, five at a time. Above 10 tabs it asks first.
+
 ### Open several links as tabs at once
 
 - **Start it on a page** from the popup: open Huddle with **⌥⇧U** and press **K** (**Open links as tabs**), which closes the popup. Or start it in one go with **⌥⇧L** (Alt+Shift+L elsewhere, Alt+Shift+K on ChromeOS; rebind either at `chrome://extensions/shortcuts`). The pointer becomes a crosshair, and a hint at the bottom of the page says to drag.

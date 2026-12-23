@@ -247,6 +247,8 @@ export default [
         openLinksPageCheck: 'readonly',
         OPEN_LINKS_BADGE_MS: 'readonly',
         initOpenLinks: 'readonly',
+        initHibernationUi: 'readonly',
+        updateHibernatedCount: 'readonly',
         openLinksAsTabs: 'readonly',
         openLinksBlockedReason: 'readonly',
 

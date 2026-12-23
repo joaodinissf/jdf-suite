@@ -210,6 +210,32 @@ const ROUTES = [
     },
   },
   {
+    action: 'countHibernation', page: 'popup.html', senders: POPUP,
+    message: { action: 'countHibernation', windowId: 1 },
+    reply: { success: true, wake: { all: 0 }, hibernate: { window: 4, all: 5 } },
+    effect: () => expect(chrome.tabs.query).toHaveBeenCalledWith({}),
+  },
+  {
+    action: 'wakeTabs', page: 'popup.html', senders: POPUP,
+    setup: () => { windows[1].tabs[0].discarded = true; },
+    message: { action: 'wakeTabs', scope: 'all', windowId: 1 },
+    reply: { success: true, woken: 1, failed: 0 },
+    effect: () => expect(chrome.tabs.reload).toHaveBeenCalledWith(21),
+  },
+  {
+    action: 'wakeTabsConfirmation', page: 'confirmation-dialog.html', senders: [dialogSender],
+    message: { action: 'wakeTabsConfirmation', confirmed: false },
+    reply: { success: true, cancelled: true },
+    effect: () => expect(chrome.tabs.remove).toHaveBeenCalledWith(504),
+  },
+  {
+    action: 'hibernateTabs', page: 'popup.html', senders: POPUP,
+    setup: () => chrome.tabs.discard.mockResolvedValue({}),
+    message: { action: 'hibernateTabs', scope: 'window', windowId: 1 },
+    reply: { success: true, hibernated: 4, failed: 0 },
+    effect: () => expect(chrome.tabs.discard.mock.calls).toEqual([[12], [13], [14], [15]]),
+  },
+  {
     action: 'moveAllToSingleWindow', page: 'popup.html', senders: POPUP,
     message: { action: 'moveAllToSingleWindow', activeTabId: 11, respectGroups: false },
     reply: { success: true, moved: 1 },
