@@ -359,14 +359,14 @@ async function snoozeSome(sw, late = false) {
   for (const s of SNOOZES.filter((x) => !!x.late === late)) {
     const ids = await openTabs(sw, s.tabs);
     await sw.evaluate(async ({ ids, group, preset }) => {
-      await chrome.tabs.update(ids[0], { active: true });
+      const { windowId } = await chrome.tabs.update(ids[0], { active: true });
       let handler = handleSnoozeTab;
       if (group) {
         const groupId = await chrome.tabs.group({ tabIds: ids });
         await chrome.tabGroups.update(groupId, group);
         handler = handleSnoozeGroup;
       }
-      const reply = await new Promise((resolve) => handler({ wakeAt: computePresetWakeTime(preset), preset }, resolve));
+      const reply = await new Promise((resolve) => handler({ wakeAt: computePresetWakeTime(preset), preset, windowId }, resolve));
       if (!reply || reply.success === false) throw new Error(`snooze failed: ${JSON.stringify(reply)}`);
     }, { ids, group: s.group, preset: s.preset });
   }
