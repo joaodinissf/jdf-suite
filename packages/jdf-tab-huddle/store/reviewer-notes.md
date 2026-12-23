@@ -9,7 +9,8 @@ Try it
 1. Open a few tabs on any websites, including two of the same page, and press Alt+Shift+U (Option+Shift+U on a Mac) or click Huddle's toolbar button.
 2. Each button shows its key. Press S to sort the window by address, D to close the duplicate, X to move each site with several tabs into its own window, M to merge them back.
 3. Snooze: press T, then a time. The tab closes and is listed under Sleeping. Choose a custom time a minute or two ahead to see it come back with a notification, or use Wake (1) right away. N opens the nap room, the full list.
-4. Groups and Flat at the top decide whether actions keep Chrome's tab groups together.
+4. Hibernate: press Q, then 1 (Hibernate others, this window). The window's other tabs unload but stay in the tab strip, except pinned tabs and tabs playing sound or still loading. Click one to load it again, or press Q, then 3 (Wake, this window).
+5. Groups and Flat at the top decide whether actions keep Chrome's tab groups together.
 
 Open links as tabs
 1. Go to an ordinary web page with several links (for example a Wikipedia article). It can't start on chrome:// pages, other extensions' pages or the Chrome Web Store itself; there the popup's button is dimmed and says why, and the shortcut shows a "!" on the toolbar button.
@@ -30,7 +31,8 @@ Source: https://github.com/joaodinissf/jdf-suite/tree/main/packages/jdf-tab-hudd
 ## What the notes rely on
 
 Where each claim comes from in `src/`:
-- The popup keys: S Sort, D Deduplicate, X Split domains, M Merge windows, T Tab (snooze), digits 1–9 Wake, N Nap room, O AI organize, K Open links as tabs (`src/popup.js`, the hotkey map).
+- The popup keys: S Sort, D Deduplicate, X Split domains, M Merge windows, T Tab (snooze), digits 1–9 Wake, N Nap room, Q Hibernate or wake tabs (then 1 to 4 in the panel), O AI organize, K Open links as tabs (`src/popup.js`, the hotkey map).
 - A custom snooze time must be at least a minute ahead (`clampWakeAt` in `src/background.js`).
+- Which tabs stay awake when the others hibernate: `mayHibernate` in `src/background.js`.
 - Open links as tabs: more than 10 links asks, at most 25 open (`src/content-clumper.js`), and the refusals on restricted pages (`armClumper`, `showOpenLinksRefusal`).
 - With no key, the organize page shows the key form, and a key OpenRouter refuses reads "OpenRouter rejected this key" (`src/ai-config.js`).

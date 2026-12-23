@@ -3,7 +3,7 @@
   "name": "Huddle — tab organizer",
   "short_name": "Huddle",
   "version": "1.0.0",
-  "description": "Organize your browser tabs: sort, group, de-duplicate, snooze, and open links as tabs. Optional AI suggestions for groups.",
+  "description": "Organize your browser tabs: sort, group, de-duplicate, snooze, hibernate, and open links as tabs. Optional AI group suggestions.",
   "minimum_chrome_version": "147",
   "permissions": [
     "tabs",

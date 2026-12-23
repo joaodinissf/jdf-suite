@@ -41,7 +41,7 @@ describe('the store listing', () => {
     expect(description.length).toBeLessThanOrEqual(DESCRIPTION_LIMIT);
     expect(description).toMatch(/^Organize your browser tabs: /);
     // Every feature named is a part of tab organization, under its user-facing name.
-    for (const part of ['sort', 'group', 'de-duplicate', 'snooze', 'open links as tabs', 'AI']) {
+    for (const part of ['sort', 'group', 'de-duplicate', 'snooze', 'hibernate', 'open links as tabs', 'AI']) {
       expect(description).toContain(part);
     }
     expect(description).not.toMatch(/clump/i);

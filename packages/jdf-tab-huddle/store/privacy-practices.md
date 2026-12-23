@@ -5,12 +5,13 @@ The answers for the dashboard's **Privacy** tab, ready to paste. They match the 
 ## Single purpose
 
 ```text
-Huddle organizes your browser tabs: it sorts, groups, de-duplicates, extracts and merges the tabs and tab groups you have open, snoozes tabs until a time you choose, opens a set of links on a page as tabs, and can suggest tab groups with AI for you to review. Every feature acts on your own tabs and tab groups, from one toolbar popup.
+Huddle organizes your browser tabs: it sorts, groups, de-duplicates, extracts and merges the tabs and tab groups you have open, snoozes tabs until a time you choose, hibernates tabs you aren't using to free memory, opens a set of links on a page as tabs, and can suggest tab groups with AI for you to review. Every feature acts on your own tabs and tab groups, from one toolbar popup.
 ```
 
 How each feature serves that purpose, for reference (and for a reviewer who asks):
 - **Sort, Deduplicate, Ungroup, Extract domain, Split domains, Merge windows, Copy URLs, Compact and Expand (Split View):** arrange the tabs and tab groups that are open.
 - **Snooze and the nap room:** take tabs off the tab strip until a chosen time, then put them back, groups included.
+- **Hibernate and Wake:** unload the open tabs you aren't using and load them again; each keeps its place in the tab strip.
 - **Open links as tabs:** turn the links you select on a page into tabs, so a list of links becomes tabs to organize.
 - **Organize with AI:** proposes tab groups for the current window; nothing changes until you apply them.
 
