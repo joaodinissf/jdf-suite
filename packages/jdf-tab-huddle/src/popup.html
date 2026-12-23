@@ -320,8 +320,53 @@
     }
 
     body.picking .grp:not(#snoozeSection),
-    body.picking .foot {
+    body.picking .foot,
+    body.picking #openHibernation,
+    body.hibernating .grp:not(#hibernationSection),
+    body.hibernating .foot {
       display: none !important;
+    }
+
+    #openHibernation {
+      margin-top: 6px;
+    }
+
+    .tab-count {
+      margin-left: auto;
+      font: 600 10.5px/1.4 var(--mono);
+      color: var(--tx-dim);
+    }
+
+    .tab-count + .hotkey-hint {
+      margin-left: 0;
+    }
+
+    /* Digit keys beside a count need their badge. */
+    #hibernationSection .grid2 .hotkey-hint {
+      padding: 0 4px;
+      background: var(--bg);
+    }
+
+    #hibernationSection:focus {
+      outline: none;
+    }
+
+    .hibernation-foot {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    #hibernationNote {
+      flex: 1;
+      margin: 0;
+      font-size: 10.5px;
+      color: var(--tx-dim);
+    }
+
+    #hibernationNote.error {
+      color: var(--danger);
     }
 
     #snoozePickerPanel {
@@ -839,6 +884,8 @@
         <button id="snoozeGroup" class="chip" aria-expanded="false" aria-controls="snoozePickerPanel" data-action="openSnoozePicker" data-unit="group"
           title="Snooze the active tab's group">Group</button>
       </div>
+      <button id="openHibernation" class="btn" data-action="openHibernation" aria-expanded="false" aria-controls="hibernationSection"
+        title="Unload tabs to free memory, or load them again">Hibernate or wake tabs…<span id="hibernatedCount" class="tab-count"></span></button>
       <div id="snoozePickerPanel" hidden>
         <div class="presets">
           <button id="snoozePreset-laterToday" class="preset" disabled>Loading…</button>
@@ -853,6 +900,28 @@
           <button id="snoozePickerCancel">Cancel</button>
         </div>
         <div id="snoozeFeedback" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <!-- Opened by Q, in place of the other sections. -->
+    <div class="grp" id="hibernationSection" role="group" aria-label="Hibernate or wake tabs" tabindex="-1" hidden>
+      <div class="grid2">
+        <h3 class="section-head" data-group="blue"><span class="group-chip">This window</span></h3>
+        <h3 class="section-head" data-group="purple"><span class="group-chip">All windows</span></h3>
+      </div>
+      <div class="grid2">
+        <button id="hibernateWindow" class="btn" data-does="hibernate" data-scope="window" disabled
+          title="Unload the other tabs in this window">Hibernate others<span class="tab-count"></span></button>
+        <button id="hibernateAll" class="btn" data-does="hibernate" data-scope="all" disabled
+          title="Unload the other tabs in every window">Hibernate others<span class="tab-count"></span></button>
+        <button id="wakeWindow" class="btn" data-does="wake" data-scope="window" disabled
+          title="Load the hibernated tabs in this window">Wake<span class="tab-count"></span></button>
+        <button id="wakeAll" class="btn" data-does="wake" data-scope="all" disabled
+          title="Load the hibernated tabs in every window">Wake<span class="tab-count"></span></button>
+      </div>
+      <div class="hibernation-foot">
+        <p id="hibernationNote" role="status"></p>
+        <button id="hibernationCancel" class="btn mini">Cancel</button>
       </div>
     </div>
 

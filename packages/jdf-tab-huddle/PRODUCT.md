@@ -33,7 +33,7 @@ Heavy-tab power users: people who keep dozens to hundreds of tabs across several
 
 ## Operating Context
 
-- A Chrome extension (Manifest V3). The popup opens from the toolbar button or the Option+Shift+U / Alt+Shift+U command. The other surfaces are Settings, the organize page (the AI proposal review), the nap room and the Split domains confirmation, each opened as a tab.
+- A Chrome extension (Manifest V3). The popup opens from the toolbar button or the Option+Shift+U / Alt+Shift+U command. The other surfaces are Settings, the organize page (the AI proposal review), the nap room and the confirmation for Split domains and for waking many tabs, each opened as a tab.
 - Actions run in the background service worker. The popup sends a message and the work happens on the user's live tab strip, often across several windows.
 - Open links as tabs (`content-clumper.js` in the code) runs only in a page the user starts it on: open Huddle (⌥⇧U) and press K, or ⌥⇧L in one go. That gesture gives Huddle the one tab through `activeTab`, so Huddle asks for no access to websites in general, which keeps the permission request small for the Chrome Web Store. The cost is that the feature doesn't work out of the box on every page without a gesture. Each start is good for one drag, with no key to hold, and the page then behaves as before. There is no always-on option, and no setting to turn it off: starting it on a page is the opt-in.
 - Split View support is feature-detected: it reads `splitViewId` on Chrome 140+, and creates and removes splits on Chrome 155+.

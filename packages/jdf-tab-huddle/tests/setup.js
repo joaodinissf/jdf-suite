@@ -85,6 +85,8 @@ global.chrome = {
     move: vi.fn(),
     group: vi.fn(),
     ungroup: vi.fn(),
+    reload: vi.fn(),
+    discard: vi.fn(),
     create: vi.fn(),
     remove: vi.fn(),
     update: vi.fn(),
@@ -390,6 +392,10 @@ const popupWrapper = `
   if (typeof isTextInputTarget !== 'undefined') global.isTextInputTarget = isTextInputTarget;
   if (typeof isHotkeyVisible !== 'undefined') global.isHotkeyVisible = isHotkeyVisible;
   if (typeof showOpenShortcut !== 'undefined') global.showOpenShortcut = showOpenShortcut;
+
+  // Wake / hibernate
+  if (typeof initHibernationUi !== 'undefined') global.initHibernationUi = initHibernationUi;
+  if (typeof updateHibernatedCount !== 'undefined') global.updateHibernatedCount = updateHibernatedCount;
 
   // Open links as tabs
   if (typeof initOpenLinks !== 'undefined') global.initOpenLinks = initOpenLinks;

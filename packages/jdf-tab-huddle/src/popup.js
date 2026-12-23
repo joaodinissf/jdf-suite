@@ -15,6 +15,9 @@ document.addEventListener('DOMContentLoaded', function () {
   // Initialize the Tab Snoozing UI (picker, presets, sleeping list)
   initSnoozeUi();
 
+  // The hibernate / wake panel
+  initHibernationUi();
+
   // Wire up single-key keyboard shortcuts and render their hints
   initKeyboardShortcuts();
 
@@ -223,6 +226,8 @@ const ACTION_VERBS = {
   expandWindow: 'expand',
   huddleUpWindow: 'huddle up',
   aiGroupTabs: 'organize with AI',
+  wakeTabs: 'wake tabs',
+  hibernateTabs: 'hibernate tabs',
 };
 
 // Appended when an action did its main work but the re-sort after it failed.
@@ -235,7 +240,7 @@ function notMovedNote(r) {
 
 // One line saying what an action did, from the counts the background returns.
 // Returns '' for actions that report elsewhere (AI opens its own tab, and a
-// split that asks first shows its result in the confirmation dialog).
+// split or a wake that asks first shows its result in the confirmation dialog).
 function describeActionResult(action, r) {
   const sortNote = r.sortFailed ? SORT_FAILED_NOTE : '';
   switch (action) {
@@ -283,6 +288,13 @@ function describeActionResult(action, r) {
       return (r.removed ? `Closed ${plural(r.removed, 'duplicate')}` : 'No duplicates')
         + (r.paired ? `, sorted and paired ${plural(r.paired, 'Split View')}` : ', sorted, nothing to pair')
         + (r.failed ? `; ${r.failed} couldn't be split or paired` : '') + sortNote;
+    case 'wakeTabs':
+      if (r.pending) return '';
+      return (r.woken || !r.failed ? `Woke ${plural(r.woken || 0, 'tab')}` : 'Couldn\'t wake any tabs')
+        + (r.woken && r.failed ? `; ${r.failed} couldn't be woken` : '');
+    case 'hibernateTabs':
+      return (r.hibernated || !r.failed ? `Hibernated ${plural(r.hibernated || 0, 'tab')}` : 'Couldn\'t hibernate any tabs')
+        + (r.hibernated && r.failed ? `; ${r.failed} couldn't be hibernated` : '');
     default:
       return '';
   }
@@ -496,6 +508,7 @@ function loadBrowserSnapshot() {
     updateSnoozeButtonState(currentWindow && currentWindow.tabs.find(t => t.active));
     updateSplitViewButtons(currentWindow ? currentWindow.tabs : []);
     updateStatusBar(currentWindow, windows, groups);
+    updateHibernatedCount(windows);
     // Multi-window visibility and the Group button may both have changed —
     // recompute hotkeys once for the whole snapshot.
     refreshHotkeys();
@@ -658,6 +671,90 @@ function initSnoozeUi() {
   }
 
   renderSnoozedList();
+}
+
+// ============================================================
+// Hibernate / wake panel
+// ============================================================
+// Hibernate unloads tabs but keeps them in the tab strip; Wake loads them
+// again. The background decides which tabs that covers, and counts them here.
+
+const HIBERNATION_NOTE = 'Hibernated tabs stay in place and load again when opened. Unsaved text is lost, and a silent call ends. Pinned tabs and tabs playing sound stay awake.';
+
+// The row that opens the panel says how many tabs hibernate now.
+function updateHibernatedCount(windows) {
+  const el = document.getElementById('hibernatedCount');
+  if (!el) return;
+  const count = windows.flatMap(w => w.tabs || []).filter(t => t.discarded || t.status === 'unloaded').length;
+  el.textContent = count ? `${count} hibernated` : '';
+}
+
+function hibernationButtons() {
+  return document.querySelectorAll('#hibernationSection [data-scope]');
+}
+
+function initHibernationUi() {
+  const opener = document.getElementById('openHibernation');
+  if (!opener) return;
+  opener.addEventListener('click', openHibernation);
+  document.getElementById('hibernationCancel').addEventListener('click', closeHibernation);
+  hibernationButtons().forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const wakes = btn.dataset.does === 'wake';
+      // The result goes to the popup's result line: slow pages take seconds.
+      closeHibernation();
+      showActionResult(wakes ? 'Waking tabs…' : 'Hibernating tabs…');
+      sendAction(wakes ? 'wakeTabs' : 'hibernateTabs', { scope: btn.dataset.scope });
+    });
+  });
+}
+
+function showHibernationNote(text, isError = false) {
+  const note = document.getElementById('hibernationNote');
+  note.textContent = text;
+  note.classList.toggle('error', isError);
+}
+
+// Show or hide the panel. Every other section is hidden while it is open; the
+// header is the one left.
+function toggleHibernation(open) {
+  document.getElementById('hibernationSection').hidden = !open;
+  document.getElementById('openHibernation').setAttribute('aria-expanded', String(open));
+  document.body.classList.toggle('hibernating', open);
+  const head = document.querySelector('.p-head');
+  if (head) head.toggleAttribute('inert', open);
+  refreshHotkeys();
+}
+
+function openHibernation() {
+  hibernationButtons().forEach((btn) => {
+    btn.disabled = true;
+    btn.querySelector('.tab-count').textContent = '…';
+  });
+  showHibernationNote(HIBERNATION_NOTE);
+  toggleHibernation(true);
+  document.getElementById('hibernationSection').focus();
+  sendWithWindow({ action: 'countHibernation' }, (response) => {
+    const error = chrome.runtime.lastError;
+    if (error || !response || !response.success) {
+      showHibernationNote(`Couldn't count the tabs: ${(error && error.message) || (response && response.error) || 'unknown error'}`, true);
+      return;
+    }
+    hibernationButtons().forEach((btn) => {
+      const count = response[btn.dataset.does][btn.dataset.scope];
+      btn.disabled = count === 0;
+      btn.querySelector('.tab-count').textContent = String(count);
+      // The column says the scope, so the name repeats it for screen readers.
+      const where = btn.dataset.scope === 'all' ? 'all windows' : 'this window';
+      btn.setAttribute('aria-label', `${btn.firstChild.textContent} in ${where}, ${plural(count, 'tab')}`);
+    });
+    refreshHotkeys();
+  });
+}
+
+function closeHibernation() {
+  toggleHibernation(false);
+  document.getElementById('openHibernation').focus();
 }
 
 // "Later today" and "Tonight" add a fixed time late in the evening, which can
@@ -1148,6 +1245,13 @@ const HOTKEY_PREFERENCES = {
   openOptions: ['i'],                 // settIngs
   // Undo the last Discard (Discard itself never gets a hotkey)
   discardUndo: ['z'],
+  // Hibernate / wake, and its panel (modal while open)
+  openHibernation: ['q'],             // Q, the last free letter
+  hibernateWindow: ['1'],
+  hibernateAll: ['2'],
+  wakeWindow: ['3'],
+  wakeAll: ['4'],
+  hibernationCancel: ['c'],
   // Snooze picker (modal set while the panel is open)
   'snoozePreset-laterToday': ['l'],
   'snoozePreset-tonight': ['t'],
@@ -1218,6 +1322,11 @@ function collectHotkeyTargets() {
     return pickerIds
       .map((id) => document.getElementById(id))
       .filter((el) => el && !el.disabled && isHotkeyVisible(el));
+  }
+
+  const hibernation = document.getElementById('hibernationSection');
+  if (hibernation && !hibernation.hidden) {
+    return [...hibernation.querySelectorAll('button')].filter((el) => !el.disabled);
   }
 
   // Main state: every actionable [data-action] button in document order. The
@@ -1313,6 +1422,11 @@ function handleHotkeyKeydown(event) {
 
   // Escape closes the picker if it is open (even from within the time field).
   if (event.key === 'Escape') {
+    if (document.body.classList.contains('hibernating')) {
+      event.preventDefault();
+      closeHibernation();
+      return;
+    }
     if (pickerOpen) {
       event.preventDefault();
       closeSnoozePicker({ restoreFocus: true });
