@@ -8,10 +8,10 @@ The store has no title field: it shows the manifest's `name` as the title (the l
 
 ## Summary
 
-From the manifest's `description` (the store shows it as is; Chrome's limit is 132 characters, and this is 122):
+From the manifest's `description` (the store shows it as is; Chrome's limit is 132 characters, and this is 128):
 
 ```text
-Organize your browser tabs: sort, group, de-duplicate, snooze, and open links as tabs. Optional AI suggestions for groups.
+Organize your browser tabs: sort, group, de-duplicate, snooze, hibernate, and open links as tabs. Optional AI group suggestions.
 ```
 
 ## Detailed description
@@ -33,6 +33,10 @@ Snooze tabs until later
 • Put a tab, the selected tabs, a whole window or a tab group to sleep until later today, tonight, tomorrow, the weekend, next week or a time you pick.
 • They close now and come back on time, with a notification. A group comes back as the same group.
 • The nap room lists everything that's sleeping, with Wake now and Discard (which you can undo).
+
+Hibernate tabs to free memory
+• Unload the tabs you aren't using, in this window or in all of them. They stay where they are in the tab strip and load again when you open them, or all together with Wake.
+• The tab you're looking at, pinned tabs and tabs playing sound stay awake. Text you typed but didn't save is lost, and a call where nobody is speaking ends, so finish those first.
 
 Open links as tabs
 • On a page full of links, open Huddle with Alt+Shift+U and press K (or press Alt+Shift+L to start it in one go), then drag a box over the links you want. They open as tabs next to the current one, and the page goes back to normal.
