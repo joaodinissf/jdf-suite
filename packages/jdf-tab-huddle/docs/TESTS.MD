@@ -2,8 +2,8 @@
 
 ## Overview
 
-- **Unit Tests**: 1109 tests across 23 Vitest files (mocked Chrome APIs)
-- **E2E Tests**: 147 tests across 22 Playwright spec files (real Chromium browser)
+- **Unit Tests**: 1118 tests across 23 Vitest files (mocked Chrome APIs)
+- **E2E Tests**: 170 tests across 23 Playwright spec files (real Chromium browser)
 - **Total**: 1256 tests
 
 ## Unit Tests (Vitest)
@@ -56,6 +56,7 @@ Real browser tests that load the extension into Chromium and verify end-to-end b
 | remove-duplicates-all-windows.spec.js | 4 | Dedup each window independently |
 | remove-duplicates-globally.spec.js | 7 | Cross-window dedup (group-aware; a window left empty closes) |
 | move-all-to-single-window.spec.js | 7 | Consolidate tabs (pinned immunity, group recreation; Flat leaves no groups and sorts) |
+| window-kinds.spec.js | 23 | Dedup keeps the copy in view, with what was typed in it; Merge, Split, Extract and Dedupe across leave pop-up and app windows alone; with Huddle allowed in Incognito, Merge, Split and Extract keep to regular or incognito tabs, whichever window they start from |
 | copy-all-tabs.spec.js | 8 | Clipboard copy, window vs all-windows scope; Flat has no blank lines |
 | flatten-window.spec.js | 3 | Ungrouping, pinned immunity |
 | split-view-compact.spec.js | 3 | Compact then Expand; Huddle up (skips below Chrome 155) |

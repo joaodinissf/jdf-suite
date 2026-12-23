@@ -8,6 +8,24 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 /**
+ * Turns on "Allow in Incognito", as at chrome://extensions. Chrome reloads the
+ * extension for it, and keeps an unpacked one disabled after a reload unless
+ * developer mode is on. Resolves once the reloaded worker is running.
+ */
+async function allowInIncognito(context) {
+  const before = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
+  const page = await context.newPage();
+  await page.goto('chrome://extensions');
+  await page.evaluate(() => chrome.developerPrivate.updateProfileConfiguration({ inDeveloperMode: true }));
+  const reloaded = context.waitForEvent('serviceworker', { predicate: (worker) => worker !== before });
+  await page.evaluate((extensionId) => chrome.developerPrivate.updateExtensionConfiguration({
+    extensionId, incognitoAccess: true,
+  }), before.url().split('/')[2]);
+  await reloaded;
+  await page.close();
+}
+
+/**
  * Custom Playwright fixture that launches Chromium with the extension loaded.
  * Provides `context`, `extensionId`, and `sw` (service worker) to each test.
  */
@@ -15,7 +33,10 @@ export const test = base.extend({
   // Extra Chrome flags a spec needs (test.use({ extraArgs: [...] })).
   extraArgs: [[], { option: true }],
 
-  context: async ({ extraArgs }, use) => {
+  // Turns on "Allow in Incognito" for Huddle (test.use({ allowIncognito: true })).
+  allowIncognito: [false, { option: true }],
+
+  context: async ({ extraArgs, allowIncognito }, use) => {
     const pathToExtension = path.resolve(__dirname, '../../src');
     const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pw-ext-'));
     const context = await chromium.launchPersistentContext(userDataDir, {
@@ -43,6 +64,7 @@ export const test = base.extend({
         ...extraArgs,
       ],
     });
+    if (allowIncognito) await allowInIncognito(context);
     await use(context);
     await context.close();
   },

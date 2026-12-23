@@ -190,7 +190,7 @@ const ROUTES = [
     message: { action: 'extractDomain', tabId: 11, url: 'https://a.test/1', respectGroups: false },
     reply: { success: true, domain: 'a.test', moved: 2 },
     effect: () => {
-      expect(chrome.windows.create).toHaveBeenCalledWith({ tabId: 11, focused: true });
+      expect(chrome.windows.create).toHaveBeenCalledWith({ tabId: 11, focused: true, incognito: false });
       expect(chrome.tabs.move).toHaveBeenCalledWith([13], { windowId: 9, index: -1 });
     },
   },
@@ -608,6 +608,31 @@ describe('which tabs Deduplicate closes', () => {
     });
     await dispatch({ action: 'removeDuplicatesGlobally', respectGroups }, popupSender);
     expect(chrome.tabs.remove.mock.calls).toEqual([[closed]]);
+  });
+});
+
+describe('the popup\'s window reaches the actions across windows', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    installFakeBrowser();
+    windows.push({
+      id: 3, focused: false, type: 'normal', incognito: true,
+      tabs: [31, 32].map((id, i) => tab(id, 3, i, 'https://a.test/1', { incognito: true })),
+    });
+    chrome.windows.get = vi.fn(async (id) => windows.find((w) => w.id === id));
+  });
+  afterEach(() => { delete chrome.windows.get; });
+
+  test('Split domains from an incognito popup splits only the incognito tabs', async () => {
+    await dispatch({ action: 'extractAllDomains', respectGroups: false, windowId: 3 }, popupSender);
+    expect(chrome.windows.create.mock.calls).toEqual([[{ tabId: 31, focused: false, incognito: true }]]);
+  });
+
+  test('Dedupe across keeps the tab in view in the popup\'s window', async () => {
+    // Tab 11, in view in window 1, comes first.
+    windows[1].tabs.push(tab(23, 2, 1, 'https://a.test/1', { active: true }));
+    await dispatch({ action: 'removeDuplicatesGlobally', respectGroups: false, windowId: 2 }, popupSender);
+    expect(chrome.tabs.remove.mock.calls[0][0].sort()).toEqual([11, 13, 32]);
   });
 });
 
