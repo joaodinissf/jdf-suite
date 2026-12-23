@@ -307,15 +307,27 @@ describe('Compact / Expand handlers', () => {
 
   test('Expand unsplits each split once', async () => {
     withSplitApi();
-    chrome.tabs.query.mockResolvedValue([
+    const tabs = [
       tab(0, { splitViewId: 5 }), tab(1, { splitViewId: 5 }),
       tab(2),
       tab(3, { splitViewId: 8 }), tab(4, { splitViewId: 8 }),
-    ]);
+    ];
+    chrome.tabs.query.mockImplementation(async () => tabs.map(t => ({ ...t })));
+    chrome.tabs.unsplit.mockImplementation(async (splitId) => {
+      for (const t of tabs) if (t.splitViewId === splitId) t.splitViewId = -1;
+    });
     const sendResponse = vi.fn();
     await handleExpandWindow(1, sendResponse);
     expect(chrome.tabs.unsplit.mock.calls).toEqual([[5], [8]]);
     expect(sendResponse).toHaveBeenCalledWith({ success: true, unsplit: 2, failed: 0 });
+  });
+
+  test('Expand counts a split that is still there afterwards as failed', async () => {
+    withSplitApi(); // unsplit resolves without separating anything
+    chrome.tabs.query.mockResolvedValue([tab(0, { splitViewId: 5 }), tab(1, { splitViewId: 5 })]);
+    const sendResponse = vi.fn();
+    await handleExpandWindow(1, sendResponse);
+    expect(sendResponse).toHaveBeenCalledWith({ success: true, unsplit: 0, failed: 1 });
   });
 
   test('Expand reports unsupported on older Chrome', async () => {
@@ -614,6 +626,138 @@ describe('Huddle up', () => {
     await handleHuddleUpWindow(1, true, sendResponse);
     expect(sendResponse).toHaveBeenCalledWith({ success: false, error: 'unsupported' });
     expect(strip.log).toEqual([]);
+  });
+});
+
+// Windows Chrome reopens keep their old split ids, so two windows can hold
+// different pairs with the same id. This fake does what Chrome 159 was seen to
+// do then: unsplit(id) separates the pair in the first window that has the id,
+// and pinning, unpinning or moving a half away separates only its own pair.
+function fakeWindows(spec) {
+  let nextSplit = 100;
+  const tabs = Object.entries(spec).flatMap(([windowId, list]) =>
+    list.map(t => ({ windowId: Number(windowId), pinned: false, groupId: -1, splitViewId: -1, ...t })));
+  const inWindow = (windowId) => tabs.filter(t => t.windowId === windowId);
+  const view = () => tabs.map(t => ({ ...t, index: inWindow(t.windowId).indexOf(t) }));
+  const find = (id) => tabs.find(t => t.id === id);
+  const dissolve = (windowId, splitId) => {
+    for (const t of inWindow(windowId)) if (splitId !== -1 && t.splitViewId === splitId) t.splitViewId = -1;
+  };
+  const place = (t, windowId, index) => {
+    tabs.splice(tabs.indexOf(t), 1);
+    t.windowId = windowId;
+    const before = index === -1 ? undefined : inWindow(windowId)[index];
+    tabs.splice(before ? tabs.indexOf(before) : tabs.length, 0, t);
+  };
+  const api = {
+    query: vi.fn(async ({ windowId, splitViewId } = {}) => view().filter(t =>
+      (windowId === undefined || t.windowId === windowId) && (splitViewId === undefined || t.splitViewId === splitViewId))),
+    get: vi.fn(async (id) => view().find(t => t.id === id)),
+    unsplit: vi.fn(async (splitId) => {
+      const first = tabs.find(t => t.splitViewId === splitId);
+      if (!first) throw new Error(`No split ${splitId}`);
+      dissolve(first.windowId, splitId);
+    }),
+    createSplit: vi.fn(async (ids) => {
+      const id = nextSplit++;
+      for (const t of ids.map(find)) t.splitViewId = id;
+      return id;
+    }),
+    update: vi.fn(async (id, { pinned }) => {
+      const t = find(id);
+      dissolve(t.windowId, t.splitViewId);
+      Object.assign(t, { pinned, groupId: -1 });
+      place(t, t.windowId, inWindow(t.windowId).filter(o => o !== t && o.pinned).length);
+    }),
+    group: vi.fn(async ({ groupId, tabIds }) => {
+      if (!tabs.some(t => t.groupId === groupId)) throw new Error(`No group with id: ${groupId}.`);
+      for (const t of tabIds.map(find)) t.groupId = groupId;
+    }),
+    move: vi.fn(async (ids, { index, windowId }) => {
+      [].concat(ids).map(find).forEach((t, i) => {
+        dissolve(t.windowId, t.splitViewId);
+        place(t, windowId ?? t.windowId, index === -1 ? -1 : index + i);
+      });
+    }),
+  };
+  // Each tab of a window as [id, pinned, group, the tab it is split with].
+  const snapshot = (windowId) => inWindow(windowId).map(t => [t.id, t.pinned, t.groupId,
+    t.splitViewId === -1 ? null : inWindow(windowId).find(o => o !== t && o.splitViewId === t.splitViewId)?.id ?? null]);
+  return { api, snapshot };
+}
+
+describe('Split Views that share an id across windows', () => {
+  const page = (id, extra = {}) => ({ id, url: `https://${String(id).padStart(3, '0')}.test/`, ...extra });
+
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    delete chrome.tabs.createSplit;
+    delete chrome.tabs.unsplit;
+  });
+
+  test.each([
+    ['a loose pair', {}],
+    ['a grouped pair', { groupId: 7 }],
+    ['a pinned pair', { pinned: true }],
+  ])('Expand separates %s in its own window and leaves the other window alone', async (_what, extra) => {
+    const fake = fakeWindows({
+      1: [page(1), page(2, { splitViewId: 5 }), page(3, { splitViewId: 5 })],
+      2: [page(11, { ...extra, splitViewId: 5 }), page(12, { ...extra, splitViewId: 5 }), page(13)],
+    });
+    Object.assign(chrome.tabs, fake.api);
+    const other = fake.snapshot(1);
+    const sendResponse = vi.fn();
+    await handleExpandWindow(2, sendResponse);
+    const { pinned = false, groupId = -1 } = extra;
+    expect(fake.snapshot(2)).toEqual([[11, pinned, groupId, null], [12, pinned, groupId, null], [13, false, -1, null]]);
+    expect(fake.snapshot(1)).toEqual(other);
+    expect(sendResponse).toHaveBeenCalledWith({ success: true, unsplit: 1, failed: 0 });
+  });
+
+  test('Expand still uses unsplit once no other window has the id', async () => {
+    const fake = fakeWindows({
+      1: [page(1, { splitViewId: 5 }), page(2, { splitViewId: 5 })],
+      2: [page(11, { splitViewId: 5 }), page(12, { splitViewId: 5 })],
+    });
+    Object.assign(chrome.tabs, fake.api);
+    await handleExpandWindow(2, vi.fn());
+    expect(fake.api.unsplit).not.toHaveBeenCalled();
+    fake.api.update.mockClear();
+    await handleExpandWindow(1, vi.fn());
+    expect(fake.api.unsplit.mock.calls).toEqual([[5]]);
+    expect(fake.api.update).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ['from its plan', () => huddleUpFromPlan(2, true)],
+    ['step by step', () => huddleUpStepByStep(2, true)],
+  ])('Huddle up %s re-pairs its own window and leaves the other window alone', async (_how, run) => {
+    const fake = fakeWindows({
+      1: [page(1, { splitViewId: 5 }), page(2, { splitViewId: 5 })],
+      2: [page(11), page(12, { splitViewId: 5 }), page(13, { splitViewId: 5 }), page(14)],
+    });
+    Object.assign(chrome.tabs, fake.api);
+    chrome.tabGroups.query.mockResolvedValue([]);
+    const other = fake.snapshot(1);
+    const result = await withTimers(run());
+    expect(fake.snapshot(2).map(([id, , , partner]) => [id, partner])).toEqual([[11, 12], [12, 11], [13, 14], [14, 13]]);
+    expect(fake.snapshot(1)).toEqual(other);
+    expect(result).toMatchObject({ paired: 2, failed: 0 });
+  });
+
+  test('pairs from every window are recorded, and split again after moving to one window', async () => {
+    const fake = fakeWindows({
+      1: [page(1, { splitViewId: 5 }), page(2, { splitViewId: 5 })],
+      2: [page(11, { splitViewId: 5 }), page(12, { splitViewId: 5 })],
+      3: [page(21, { splitViewId: 5 }), page(22, { splitViewId: 5 })],
+    });
+    Object.assign(chrome.tabs, fake.api);
+    const pairs = await captureSplitPairs();
+    expect(pairs).toEqual([[1, 2], [11, 12], [21, 22]]);
+    await chrome.tabs.move([11, 12, 21, 22], { windowId: 1, index: -1 });
+    expect(await restoreSplitPairs(pairs)).toBe(2);
+    expect(fake.snapshot(1).map(([id, , , partner]) => [id, partner])).toEqual([[1, 2], [2, 1], [11, 12], [12, 11], [21, 22], [22, 21]]);
   });
 });
 

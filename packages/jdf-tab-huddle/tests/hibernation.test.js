@@ -149,6 +149,12 @@ describe('Hibernating', () => {
     expect(discarded()).toEqual(ids);
   });
 
+  test('a pair in the background is not in view because another window uses its Split View id', async () => {
+    Object.assign(tabs.find((t) => t.id === 21), { splitViewId: 9 });
+    expect(await send({ action: 'hibernateTabs', scope: 'window' })).toEqual({ success: true, hibernated: 4, failed: 0 });
+    expect(discarded()).toEqual([2, 9, 11, 12]);
+  });
+
   test('a tab the user switches to, or that starts to play, meanwhile stays awake', async () => {
     chrome.tabs.discard.mockImplementation(async (id) => {
       if (id === 2) {

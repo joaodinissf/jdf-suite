@@ -2556,6 +2556,37 @@ async function handleCompactWindow(windowId, sendResponse) {
   }
 }
 
+// The tabs in the Split Views with this id, in every window. Usually that is
+// one pair, but a window Chrome reopens keeps its old split ids, so pairs in
+// several windows can share one.
+async function tabsWithSplitId(splitId) {
+  return (await chrome.tabs.query({ splitViewId: splitId })).filter(tab => tabSplitViewId(tab) === splitId);
+}
+
+// Separates one window's Split View, and throws if it is still split
+// afterwards. chrome.tabs.unsplit takes only a split id and acts on the first
+// window it finds with that id, so where windows share the id this pins and
+// unpins the right half instead: Chrome separates a pair whose halves differ
+// in pinned state, in that window only. (Moving a half doesn't always
+// separate it.) The half then goes back to its group and place.
+async function separateSplit(windowId, splitId) {
+  const sharing = await tabsWithSplitId(splitId);
+  const here = sharing.filter(tab => tab.windowId === windowId).sort((a, b) => a.index - b.index);
+  if (here.length === 0) return; // already separate
+  if (here.length === sharing.length) {
+    await chrome.tabs.unsplit(splitId);
+  } else {
+    const { id, index, pinned, groupId } = here[here.length - 1];
+    await chrome.tabs.update(id, { pinned: !pinned });
+    await chrome.tabs.update(id, { pinned });
+    if (groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE) await chrome.tabs.group({ groupId, tabIds: [id] });
+    await chrome.tabs.move(id, { index });
+  }
+  if ((await tabsWithSplitId(splitId)).some(tab => tab.windowId === windowId)) {
+    throw new Error('The tabs are still in a Split View');
+  }
+}
+
 // Separates every Split View among a window's tabs, one at a time for the
 // same reason.
 async function unsplitWindowTabs(tabs) {
@@ -2565,7 +2596,7 @@ async function unsplitWindowTabs(tabs) {
   let failed = 0;
   for (const splitId of splitIds) {
     try {
-      await chrome.tabs.unsplit(splitId);
+      await separateSplit(tabs[0].windowId, splitId);
       unsplit++;
     } catch (error) {
       failed++;
@@ -2660,7 +2691,7 @@ function planHuddleUpMoves(units, target) {
   return { moves, stayingUnits: units.filter((_, i) => staying.has(i)) };
 }
 
-// The splits among `tabs` with both their tabs present, as [splitId, [leftId, rightId]].
+// The splits among one window's `tabs` with both their tabs present, as [splitId, [leftId, rightId]].
 function splitsAmong(tabs) {
   const bySplit = new Map();
   for (const tab of [...tabs].sort((a, b) => a.index - b.index)) {
@@ -2719,7 +2750,7 @@ async function huddleUpFromPlan(windowId, respectGroups) {
     for (const [splitId, ids] of restSplits) {
       if (kept.has(ids.join(':'))) continue;
       try {
-        await chrome.tabs.unsplit(splitId);
+        await separateSplit(windowId, splitId);
       } catch (error) {
         failed++;
         console.error('[Huddle] Could not unsplit', splitId, error);
@@ -2767,7 +2798,7 @@ async function huddleUpFromPlan(windowId, respectGroups) {
       continue;
     }
     try {
-      await chrome.tabs.unsplit(splitId);
+      await separateSplit(windowId, splitId);
     } catch (error) {
       failed++;
       console.error('[Huddle] Could not unsplit', splitId, error);
@@ -2834,7 +2865,8 @@ async function handleHuddleUpWindow(windowId, respectGroups = true, sendResponse
 
 // The [leftId, rightId] pairs currently split in the given windows (every
 // window when windowIds is null). Empty where the write API is missing, since
-// nothing could be restored there.
+// nothing could be restored there. Windows can share a split id (see
+// tabsWithSplitId), so a pair is known by its window and its id.
 async function captureSplitPairs(windowIds = null) {
   if (!splitWriteSupported()) return [];
   try {
@@ -2845,8 +2877,9 @@ async function captureSplitPairs(windowIds = null) {
     for (const tab of [...tabs].sort((a, b) => a.windowId - b.windowId || a.index - b.index)) {
       const splitId = tabSplitViewId(tab);
       if (splitId === null) continue;
-      if (!bySplit.has(splitId)) bySplit.set(splitId, []);
-      bySplit.get(splitId).push(tab.id);
+      const key = `${tab.windowId}:${splitId}`;
+      if (!bySplit.has(key)) bySplit.set(key, []);
+      bySplit.get(key).push(tab.id);
     }
     return [...bySplit.values()].filter(ids => ids.length === 2);
   } catch (error) {
@@ -4152,7 +4185,7 @@ function mayHibernate(tab, activeTabs) {
   const isSplit = tab.splitViewId != null && tab.splitViewId !== -1;
   return !isHibernating(tab)
     && !tab.active
-    && !(isSplit && activeTabs.some((t) => t.splitViewId === tab.splitViewId))
+    && !(isSplit && activeTabs.some((t) => t.windowId === tab.windowId && t.splitViewId === tab.splitViewId))
     && !tab.audible
     && tab.status !== 'loading'
     && !tab.pinned

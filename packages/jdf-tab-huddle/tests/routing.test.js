@@ -500,7 +500,9 @@ describe('every worker action, routed from its real caller', () => {
   test.each(rows)('$name', async (row) => {
     if (row.split) {
       chrome.tabs.createSplit = vi.fn().mockResolvedValue(undefined);
-      chrome.tabs.unsplit = vi.fn().mockResolvedValue(undefined);
+      chrome.tabs.unsplit = vi.fn(async (splitId) => {
+        for (const t of allTabs()) if (t.splitViewId === splitId) t.splitViewId = -1;
+      });
     }
     if (row.setup) row.setup();
     const reply = await dispatch(structuredClone(row.message), structuredClone(row.sender));
