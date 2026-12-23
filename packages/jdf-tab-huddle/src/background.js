@@ -1558,13 +1558,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     handleRemoveDuplicatesAllWindows(message.respectGroups, sendResponse);
     return true; // Keep message channel open for async response
   } else if (message.action === 'removeDuplicatesGlobally') {
-    handleRemoveDuplicatesGlobally(message.respectGroups, sendResponse);
+    handleRemoveDuplicatesGlobally(message.respectGroups, sendResponse, message.windowId);
     return true; // Keep message channel open for async response
   } else if (message.action === 'extractDomain') {
     handleExtractDomain(message, sendResponse);
     return true; // Keep message channel open for async response
   } else if (message.action === 'extractAllDomains') {
-    handleExtractAllDomains(message.respectGroups, sendResponse);
+    handleExtractAllDomains(message.respectGroups, sendResponse, message.windowId);
     return true; // Keep message channel open for async response
   } else if (message.action === 'extractAllDomainsConfirmation') {
     handleExtractAllDomainsConfirmation(message, sender, sendResponse);
@@ -1743,6 +1743,25 @@ function popupWindowId(windowId) {
   return windowId;
 }
 
+// Whether a window is incognito. One that is gone (or was never given) counts
+// as regular.
+async function isIncognitoWindow(windowId) {
+  try {
+    return (await chrome.windows.get(windowId)).incognito === true;
+  } catch (_e) {
+    return false;
+  }
+}
+
+// The windows, with their tabs, that an action moving tabs between windows
+// may use: only regular ones or only incognito ones, as Chrome never moves a
+// tab between the two. Pop-up and installed-app windows are left out: their
+// page belongs in its own window, not in a tab strip.
+async function windowsToMoveBetween(incognito) {
+  const windows = await chrome.windows.getAll({ populate: true, windowTypes: ['normal'] });
+  return windows.filter((w) => !!w.incognito === incognito);
+}
+
 async function handleSortCurrentWindow(windowId, respectGroups = true, sendResponse) {
   try {
     const tabs = await popupWindowTabs(windowId);
@@ -1794,13 +1813,18 @@ async function handleExtractDomain(message, sendResponse) {
     const respectGroups = message.respectGroups !== undefined ? message.respectGroups : true;
     console.log('[Huddle] Extracting domain:', targetDomain, respectGroups ? '(preserving groups)' : '(individual tabs)');
 
+    const incognito = await isIncognitoWindow(message.windowId);
+    const windows = await windowsToMoveBetween(incognito);
+    const windowIds = new Set(windows.map((w) => w.id));
+
     // Moving tabs to the new window dissolves their splits; record them first.
     const splitPairs = await captureSplitPairs();
 
     // Create a window with the active tab in it
     const newWindow = await chrome.windows.create({
       tabId: message.tabId,
-      focused: true
+      focused: true,
+      incognito
     });
 
     // Query tabs based on mode
@@ -1810,7 +1834,7 @@ async function handleExtractDomain(message, sendResponse) {
     for (const tab of allTabs) {
       const tabDomain = lexHost(tab.url);
       // Skip pinned tabs and the active tab that's already in the new window
-      if (tabDomain === targetDomain && tab.id !== message.tabId && !tab.pinned) {
+      if (tabDomain === targetDomain && tab.id !== message.tabId && !tab.pinned && windowIds.has(tab.windowId)) {
         tabsToMove.push(tab);
       }
     }
@@ -1911,15 +1935,16 @@ async function handleRemoveDuplicatesAllWindows(respectGroups = true, sendRespon
 }
 
 // Remove duplicates across all windows globally
-async function handleRemoveDuplicatesGlobally(respectGroups = true, sendResponse) {
+async function handleRemoveDuplicatesGlobally(respectGroups = true, sendResponse, windowId) {
   try {
-    const windows = await chrome.windows.getAll({ populate: true });
+    // Pop-up and installed-app windows aren't copies to tidy away.
+    const windows = await chrome.windows.getAll({ populate: true, windowTypes: ['normal'] });
     console.log('[Huddle] Removing duplicates globally across all windows', respectGroups ? '(respecting groups)' : '(individual tabs)');
 
     // One pass over all regular windows and one over all incognito windows:
     // a page open in both kinds of window is not a duplicate.
     const tabsByKind = [false, true].map((inc) => windows.filter((w) => !!w.incognito === inc).flatMap((w) => w.tabs));
-    const { tabsToRemove } = findDuplicateTabs(tabsByKind, respectGroups);
+    const { tabsToRemove } = findDuplicateTabs(tabsByKind, respectGroups, windowId);
 
     if (tabsToRemove.length > 0) {
       await chrome.tabs.remove(tabsToRemove);
@@ -1942,10 +1967,20 @@ async function handleRemoveDuplicatesGlobally(respectGroups = true, sendResponse
   }
 }
 
+// How much a copy of a duplicated page deserves to stay: the tab in view most
+// (closing it would lose what the user is doing there, unsaved text included),
+// then one in a Split View. Equal copies: the first stays. Across windows only
+// the popup's window (popupsWindowId) has the tab in view: every window has an
+// active tab, so a stray one-tab window would otherwise never close.
+function keepRank(tab, popupsWindowId) {
+  if (tab.active && (popupsWindowId === undefined || tab.windowId === popupsWindowId)) return 2;
+  return tabSplitViewId(tab) !== null ? 1 : 0;
+}
+
 // Find duplicate tabs, considering tab groups if respectGroups.
 // Each array is deduplicated on its own: one window, or (for global dedupe)
 // all regular windows and, separately, all incognito windows.
-function findDuplicateTabs(tabArrays, respectGroups = true) {
+function findDuplicateTabs(tabArrays, respectGroups = true, popupsWindowId = undefined) {
   const tabsToRemove = [];
 
   for (const tabs of tabArrays) {
@@ -1984,11 +2019,10 @@ function findDuplicateTabs(tabArrays, respectGroups = true) {
         const seenMap = respectGroups ? groupUrlSeen : arrayUrlSeen;
 
         if (seenMap.has(url)) {
-          // Duplicate. Prefer keeping the copy in a Split View — closing it
-          // would pull a page off the user's screen mid-use while a background
-          // duplicate survives. (Pinned tabs never reach this point at all.)
+          // Duplicate. Keep the copy that matters more to the user (keepRank).
+          // (Pinned tabs never reach this point at all.)
           const kept = seenMap.get(url);
-          if (tabSplitViewId(tab) !== null && tabSplitViewId(kept) === null) {
+          if (keepRank(tab, popupsWindowId) > keepRank(kept, popupsWindowId)) {
             tabsToRemove.push(kept.id);
             seenMap.set(url, tab);
           } else {
@@ -2008,10 +2042,12 @@ function findDuplicateTabs(tabArrays, respectGroups = true) {
 // Analyze all domains and their tab counts. A failed tab query throws: an
 // empty analysis would report "Split into 0 windows" as success.
 // excludeTabId leaves one tab out, e.g. the confirmation dialog's own tab,
-// which is open while a restarted worker analyses the tabs again.
-async function analyzeDomainDistribution(excludeTabId) {
+// which is open while a restarted worker analyses the tabs again. Only
+// incognito windows are read, or only regular ones (windowsToMoveBetween).
+async function analyzeDomainDistribution(incognito, excludeTabId) {
   try {
-    const allTabsWithGroups = await getTabsWithGroupInfo();
+    const windowIds = new Set((await windowsToMoveBetween(incognito)).map((w) => w.id));
+    const allTabsWithGroups = (await getTabsWithGroupInfo()).filter((tab) => windowIds.has(tab.windowId));
     const domainTabCounts = new Map();
     const domainTabs = new Map();
 
@@ -2110,13 +2146,14 @@ function notifySplitProblem(result) {
 // straight away. Above that it opens the confirmation dialog, saves the
 // request and replies { pending: true }: the dialog's answer is carried out,
 // and its result shown there, by handleExtractAllDomainsConfirmation.
-async function handleExtractAllDomains(respectGroups = true, sendResponse) {
+async function handleExtractAllDomains(respectGroups = true, sendResponse, windowId) {
   let result;
   try {
     console.log('[Huddle] Starting Extract All Domains', respectGroups ? '(preserving groups)' : '(individual tabs)');
 
     // Analyze all domains and their tab counts
-    const domainAnalysis = await analyzeDomainDistribution();
+    const incognito = await isIncognitoWindow(windowId);
+    const domainAnalysis = await analyzeDomainDistribution(incognito);
 
     // Check if confirmation is needed (more than 5 total windows would be created)
     const totalWindowsToCreate = domainAnalysis.extractableDomains.length + (domainAnalysis.singleTabDomains.length > 0 ? 1 : 0);
@@ -2126,13 +2163,13 @@ async function handleExtractAllDomains(respectGroups = true, sendResponse) {
         url: createConfirmationDialogUrl(domainAnalysis, respectGroups),
         active: true
       });
-      await chrome.storage.session.set({ [splitConfirmKey(confirmTab.id)]: { respectGroups } })
+      await chrome.storage.session.set({ [splitConfirmKey(confirmTab.id)]: { respectGroups, incognito } })
         .catch((error) => console.error('[Huddle] Could not save the Split domains request:', error));
       sendResponse({ success: true, pending: true });
       return;
     }
 
-    result = await extractAndSortAllDomains(domainAnalysis, respectGroups);
+    result = await extractAndSortAllDomains(domainAnalysis, respectGroups, incognito);
     if (result.notMoved || result.sortFailed) notifySplitProblem(result);
   } catch (error) {
     console.error('[Huddle] Error in Extract All Domains:', error);
@@ -2143,12 +2180,12 @@ async function handleExtractAllDomains(respectGroups = true, sendResponse) {
 }
 
 // Extract every domain, then sort all windows. Returns the response to send.
-async function extractAndSortAllDomains(domainAnalysis, respectGroups) {
-  const { windows: created, notMoved } = await performExtractAllDomains(domainAnalysis, respectGroups);
+async function extractAndSortAllDomains(domainAnalysis, respectGroups, incognito) {
+  const { windows: created, notMoved } = await performExtractAllDomains(domainAnalysis, respectGroups, incognito);
 
   // Sort all windows after operations
   await settle();
-  const windows = await chrome.windows.getAll({ populate: true });
+  const windows = await windowsToMoveBetween(incognito);
   let unsorted = 0;
   for (const window of windows) {
     if (!(await sortWindowTabs(window.id, respectGroups))) unsorted++;
@@ -2179,8 +2216,9 @@ async function handleExtractAllDomainsConfirmation(message, sender, sendResponse
       sendResponse({ success: false, expired: true, error: 'This split request has ended. Close this tab and run Split domains again.' });
       return;
     }
-    const domainAnalysis = await analyzeDomainDistribution(tabId);
-    sendResponse(await extractAndSortAllDomains(domainAnalysis, stored.respectGroups !== false));
+    const incognito = stored.incognito === true;
+    const domainAnalysis = await analyzeDomainDistribution(incognito, tabId);
+    sendResponse(await extractAndSortAllDomains(domainAnalysis, stored.respectGroups !== false, incognito));
   } catch (error) {
     console.error('[Huddle] Error in Extract All Domains confirmation:', error);
     sendResponse({ success: false, error: `Couldn't split domains: ${error.message}` });
@@ -2189,7 +2227,7 @@ async function handleExtractAllDomainsConfirmation(message, sender, sendResponse
 
 // Perform the actual extraction logic. Returns { windows, notMoved }: the
 // windows it created and the tabs that should have joined one but stayed put.
-async function performExtractAllDomains(domainAnalysis, respectGroups = true) {
+async function performExtractAllDomains(domainAnalysis, respectGroups, incognito) {
   let windows = 0;
   let notMoved = 0;
   // Move tabs into a new window, counting the ones that didn't go.
@@ -2219,7 +2257,8 @@ async function performExtractAllDomains(domainAnalysis, respectGroups = true) {
       // Create new window with the anchor tab
       const newWindow = await chrome.windows.create({
         tabId: anchorTab.id,
-        focused: false // Don't focus individual domain windows
+        focused: false, // Don't focus individual domain windows
+        incognito
       });
       windows++;
 
@@ -2239,7 +2278,8 @@ async function performExtractAllDomains(domainAnalysis, respectGroups = true) {
 
       const miscWindow = await chrome.windows.create({
         tabId: firstTab.id,
-        focused: false
+        focused: false,
+        incognito
       });
       windows++;
 
@@ -2868,7 +2908,7 @@ async function handleCopyTabs(respectGroups = true, sendResponse, scope = 'windo
 
 async function handleMoveAllToSingleWindow(message, sendResponse) {
   try {
-    const windows = await chrome.windows.getAll({ populate: true });
+    const windows = await windowsToMoveBetween(await isIncognitoWindow(message.windowId));
     console.log('[Huddle] Moving tabs from', windows.length, 'windows to single window');
 
     if (windows.length <= 1) {

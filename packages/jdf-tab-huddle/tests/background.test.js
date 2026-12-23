@@ -228,11 +228,33 @@ describe('Background Script', () => {
     });
   });
 
+  describe('which copy of a duplicate findDuplicateTabs keeps', () => {
+    const url = 'https://a.test/';
+    const copy = (id, extra = {}) => ({ id, url, pinned: false, groupId: -1, windowId: 1, active: false, splitViewId: -1, ...extra });
+    const background = copy(1);
+    const split = copy(2, { splitViewId: 5 });
+    const activeElsewhere = copy(3, { active: true, windowId: 2 });
+    const activeHere = copy(4, { active: true });
+
+    test.each([
+      ['a Split View over a background tab', [background, split], 2],
+      ['the tab in view over a Split View', [split, activeHere], 4],
+      ["the tab in view in the popup's window over one in another window", [activeElsewhere, activeHere], 4],
+      ["the first copy over another window's active tab", [background, activeElsewhere], 1],
+      ['that same tab, whichever comes first', [activeHere, activeElsewhere, split, background], 4],
+      ['the first of two equal copies', [background, copy(9)], 1],
+    ])('%s', (_name, tabs, kept) => {
+      const closed = findDuplicateTabs([tabs], false, 1).tabsToRemove;
+      expect(closed.sort()).toEqual(tabs.map((t) => t.id).filter((id) => id !== kept).sort());
+    });
+  });
+
   describe('analyzeDomainDistribution', () => {
     test('should return valid structure', async () => {
       chrome.tabs.query.mockResolvedValue([]);
       chrome.tabGroups.query.mockResolvedValue([]);
-      const result = await analyzeDomainDistribution();
+      chrome.windows.getAll.mockResolvedValue([{ id: 1, tabs: [] }]);
+      const result = await analyzeDomainDistribution(false);
       
       expect(result).toHaveProperty('extractableDomains');
       expect(result).toHaveProperty('singleTabDomains');
@@ -246,11 +268,12 @@ describe('Background Script', () => {
 
     test('counts a loading tab by the URL it is loading (pendingUrl)', async () => {
       chrome.tabs.query.mockResolvedValue([
-        { id: 1, url: '', pendingUrl: 'https://example.com/a', status: 'loading', pinned: false, groupId: -1 },
-        { id: 2, url: 'https://old.test/', pendingUrl: 'https://example.com/b', status: 'loading', pinned: false, groupId: -1 },
+        { id: 1, url: '', pendingUrl: 'https://example.com/a', status: 'loading', pinned: false, groupId: -1, windowId: 1 },
+        { id: 2, url: 'https://old.test/', pendingUrl: 'https://example.com/b', status: 'loading', pinned: false, groupId: -1, windowId: 1 },
       ]);
       chrome.tabGroups.query.mockResolvedValue([]);
-      const result = await analyzeDomainDistribution();
+      chrome.windows.getAll.mockResolvedValue([{ id: 1, tabs: [] }]);
+      const result = await analyzeDomainDistribution(false);
 
       expect(result.extractableDomains).toHaveLength(1);
       expect(result.singleTabDomains).toHaveLength(0);
@@ -471,6 +494,7 @@ describe('Results say what actually happened (moves and follow-up sorts)', () =>
 
   test('Extract domain counts the tabs that really moved', async () => {
     allTabs = [tab(1, 'https://a.test/1', 1), tab(2, 'https://a.test/2', 1, 9), tab(3, 'https://a.test/3', 1)];
+    chrome.windows.getAll.mockResolvedValue([{ id: 1, tabs: allTabs }]);
     chrome.windows.create.mockResolvedValue({ id: 200 });
     chrome.tabs.move.mockImplementation(async (ids) => {
       if (ids.includes(2)) throw new Error('No tab with id: 2.');
@@ -490,9 +514,10 @@ describe('Results say what actually happened (moves and follow-up sorts)', () =>
     ];
     let nextWindow = 100;
     chrome.windows.create.mockImplementation(async () => ({ id: nextWindow++ }));
-    chrome.windows.getAll.mockResolvedValue([]);
-    chrome.tabs.move.mockImplementation(async (ids) => {
-      if (ids.includes(3)) throw new Error('Tabs cannot be edited right now.');
+    chrome.windows.getAll.mockResolvedValue([{ id: 1, tabs: allTabs }]);
+    // Only the move to a new window fails, not the sort that follows.
+    chrome.tabs.move.mockImplementation(async (ids, { windowId }) => {
+      if (ids.includes(3) && windowId !== undefined) throw new Error('Tabs cannot be edited right now.');
       return [];
     });
     const sendResponse = vi.fn();
@@ -508,7 +533,7 @@ describe('Results say what actually happened (moves and follow-up sorts)', () =>
     allTabs = [tab(1, 'https://a.test/1', 1), tab(2, 'https://a.test/2', 1), tab(3, 'https://b.test', 1)];
     let nextWindow = 100;
     chrome.windows.create.mockImplementation(async () => ({ id: nextWindow++ }));
-    chrome.windows.getAll.mockResolvedValue([]);
+    chrome.windows.getAll.mockResolvedValue([{ id: 1, tabs: allTabs }]);
     chrome.tabs.move.mockResolvedValue([]);
     const sendResponse = vi.fn();
     await handleExtractAllDomains(true, sendResponse);
@@ -518,6 +543,7 @@ describe('Results say what actually happened (moves and follow-up sorts)', () =>
 
   test('Split domains that fails part way says so in a notification', async () => {
     allTabs = [tab(1, 'https://a.test/1', 1), tab(2, 'https://a.test/2', 1), tab(3, 'https://b.test', 1)];
+    chrome.windows.getAll.mockResolvedValue([{ id: 1, tabs: allTabs }]);
     chrome.windows.create.mockResolvedValueOnce({ id: 100 })
       .mockRejectedValueOnce(new Error('No tab with id: 3.'));
     chrome.tabs.move.mockResolvedValue([]);
@@ -592,7 +618,7 @@ describe('Split domains through the confirmation dialog', () => {
       if (!allTabs.some((t) => t.id === tabId)) throw new Error(`No tab with id: ${tabId}.`);
       return { id: nextWindow++ };
     });
-    chrome.windows.getAll.mockReset().mockResolvedValue([]);
+    chrome.windows.getAll.mockReset().mockResolvedValue([{ id: 1, tabs: [] }]);
   });
 
   test('opens the dialog, saves the request and tells the popup the split is pending', async () => {
@@ -601,7 +627,7 @@ describe('Split domains through the confirmation dialog', () => {
     expect(chrome.tabs.create).toHaveBeenCalledWith(expect.objectContaining({
       url: expect.stringContaining('confirmation-dialog.html?extractable=6&single=0&groups=flat'),
     }));
-    expect(await chrome.storage.session.get(KEY)).toEqual({ [KEY]: { respectGroups: false } });
+    expect(await chrome.storage.session.get(KEY)).toEqual({ [KEY]: { respectGroups: false, incognito: false } });
     expect(chrome.windows.create).not.toHaveBeenCalled();
   });
 
@@ -655,8 +681,9 @@ describe('Split domains through the confirmation dialog', () => {
     for (const [arg] of chrome.windows.create.mock.calls) {
       expect(arg && arg.tabId).not.toBe(DIALOG_TAB);
     }
-    for (const [ids] of chrome.tabs.move.mock.calls) {
-      expect([].concat(ids)).not.toContain(DIALOG_TAB);
+    // Sorting its window may move it; no new window may take it.
+    for (const [ids, to] of chrome.tabs.move.mock.calls) {
+      if (to.windowId !== undefined) expect([].concat(ids)).not.toContain(DIALOG_TAB);
     }
   });
 
@@ -669,6 +696,25 @@ describe('Split domains through the confirmation dialog', () => {
       success: false, error: "Couldn't split domains: Windows cannot be created right now.",
     });
     expect(chrome.tabs.remove).not.toHaveBeenCalled();
+  });
+
+  test('a split started in an incognito window stays with the incognito tabs after Confirm', async () => {
+    allTabs.push(
+      { id: 71, url: 'https://a.test/regular', pinned: false, groupId: -1, windowId: 2, index: 0 },
+      { id: 72, url: 'https://a.test/regular2', pinned: false, groupId: -1, windowId: 2, index: 1 },
+    );
+    chrome.windows.getAll.mockResolvedValue([{ id: 1, incognito: true, tabs: [] }, { id: 2, incognito: false, tabs: [] }]);
+    chrome.windows.get = vi.fn(async (id) => ({ id, incognito: id === 1 }));
+    await handleExtractAllDomains(false, vi.fn(), 1);
+    // The incognito window can be gone by the time the dialog is answered.
+    chrome.windows.get.mockRejectedValue(new Error('No window with id: 1.'));
+    const reply = await answerDialog(true);
+    delete chrome.windows.get;
+
+    expect(reply).toMatchObject({ success: true, windows: 6, notMoved: 0 });
+    expect(chrome.windows.create.mock.calls.every(([arg]) => arg.incognito === true)).toBe(true);
+    const moved = chrome.tabs.move.mock.calls.filter(([, to]) => to.windowId !== undefined).flatMap(([ids]) => ids);
+    expect(moved).toEqual([2, 12, 22, 32, 42, 52]);
   });
 
   test('Cancel closes the dialog and splits nothing', async () => {
