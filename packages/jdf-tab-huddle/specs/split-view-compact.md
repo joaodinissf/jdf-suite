@@ -45,7 +45,11 @@ Both actions are mode-independent: they ignore the Groups/Flat toggle.
 
 ### Expand
 
-`handleExpandWindow` collects the distinct `splitViewId`s in the popup's window (`message.windowId`) and calls `unsplit` once per split. That includes splits the user made, not only Huddle's. The response is `{ success, unsplit, failed }`.
+`handleExpandWindow` collects the distinct `splitViewId`s in the popup's window (`message.windowId`) and separates each one. That includes splits the user made, not only Huddle's.
+
+Windows Chrome reopens keep their old split ids, so splits in different windows can share one, and `unsplit(id)` acts only on the first window that has it. Where another window has the same id, `separateSplit` pins and unpins the right half instead, which separates that window's pair only, then puts the half back in its group and place. Either way it reads the tabs again, and a split that is still there counts as failed. Huddle up separates splits the same way.
+
+The response is `{ success, unsplit, failed }`.
 
 ### Older browsers
 
