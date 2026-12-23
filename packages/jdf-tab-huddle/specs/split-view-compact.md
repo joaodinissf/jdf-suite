@@ -24,7 +24,7 @@ Platform references:
 
 ### Popup UI
 
-A `grid2` row, `#splitViewRow`, sits under the Sort / Deduplicate / Ungroup row. It is `hidden` in the markup; `updateSplitViewButtons()` reveals it from the popup's browser snapshot when both API methods exist.
+A `grid3` row, `#splitViewRow`, is the second row of the popup's Arrange section. It is `hidden` in the markup; `updateSplitViewButtons()` reveals it from the popup's browser snapshot when both API methods exist.
 
 | Button ID | Label | Hotkey | Disabled when |
 |---|---|---|---|

@@ -510,6 +510,11 @@ function updateUIForWindowCount(windows) {
   document.querySelectorAll('.multi-window-section').forEach(section => {
     section.style.display = windows.length === 1 ? 'none' : '';
   });
+  // These act on several windows. They stay in place, disabled, so no button
+  // moves when a second window opens or closes.
+  document.querySelectorAll('[data-needs-windows]').forEach(button => {
+    button.disabled = windows.length === 1;
+  });
 }
 
 // AI Organize: opens the organize page, which also asks for a key when none
@@ -1120,17 +1125,17 @@ const HOTKEY_PREFERENCES = {
   compactWindow: ['v'],               // split View
   expandWindow: ['j'],                // Expand (e and x are taken)
   huddleUpWindow: ['h'],              // Huddle up
-  aiOrganize: ['o'],                  // Organize with AI
+  aiOrganize: ['o'],                  // AI Organize
   // All windows
   sortAllWindows: ['a'],              // sort All windows
   moveAllToSingleWindow: ['m'],       // Merge windows
   removeDuplicatesAllWindows: ['p'],  // dedupe Per window
   removeDuplicatesGlobally: ['b'],    // dedupe gloBally
-  // Extract & copy
+  // Extract and copy
   extractDomain: ['e'],               // Extract domain
   extractAllDomains: ['x'],           // split domains (X)
-  copyThisWindow: ['c'],              // Copy this window
-  copyAllWindows: ['y'],              // copY all windows
+  copyThisWindow: ['c'],              // Copy links (this window)
+  copyAllWindows: ['y'],              // copY links (all windows)
   // Snooze unit buttons
   snoozeTab: ['t'],                   // Tab
   snoozeSelected: ['l'],              // seLected

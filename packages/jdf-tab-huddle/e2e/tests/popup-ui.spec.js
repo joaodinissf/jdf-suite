@@ -53,35 +53,66 @@ test('56: Toggle preference persisted', async ({ sw, context, extensionId }) => 
   await popup2.close();
 });
 
-test('57: Single window hides multi-window buttons (both toggle states)', async ({ context, extensionId }) => {
-  // With only one window, multi-window buttons should be hidden regardless
-  // of the Groups/Flat toggle (there's now a single action set).
+test('57: A single window disables the buttons that need more, without moving any (both toggle states)', async ({ sw, context, extensionId }) => {
   const popup = await openPopup(context, extensionId);
-  await sleep(300); // allow updateUIForWindowCount to complete
-
-  const hiddenIds = [
-    'sortAllWindows',
-    'moveAllToSingleWindow',
-    'removeDuplicatesAllWindows',
-    'removeDuplicatesGlobally',
-  ];
-
-  for (const id of hiddenIds) {
-    await expect(popup.locator(`#${id}`)).not.toBeVisible();
+  const needWindows = ['sortAllWindows', 'moveAllToSingleWindow', 'removeDuplicatesAllWindows', 'removeDuplicatesGlobally'];
+  for (const mode of ['groups', 'individual']) {
+    await switchMode(popup, mode);
+    for (const id of needWindows) {
+      await expect(popup.locator(`#${id}`)).toBeVisible();
+      await expect(popup.locator(`#${id}`)).toBeDisabled();
+    }
+    await expect(popup.locator('#copyAllWindows')).toBeEnabled();
   }
+  const boxes = () => popup.evaluate(() => [...document.querySelectorAll('.btn')].map((b) => {
+    const r = b.getBoundingClientRect();
+    return [b.id, r.x, r.y, r.width, r.height];
+  }));
+  const before = await boxes();
+  await popup.close();
 
-  // Switching the toggle doesn't change which buttons exist.
-  await switchMode(popup, 'individual');
+  await createWindow(sw, [URLS.EXAMPLE_A]);
+  const again = await openPopup(context, extensionId);
+  for (const id of needWindows) await expect(again.locator(`#${id}`)).toBeEnabled();
+  expect(await again.evaluate(() => [...document.querySelectorAll('.btn')].map((b) => {
+    const r = b.getBoundingClientRect();
+    return [b.id, r.x, r.y, r.width, r.height];
+  }))).toEqual(before);
+  await again.close();
+});
 
-  for (const id of hiddenIds) {
-    await expect(popup.locator(`#${id}`)).not.toBeVisible();
-  }
-
+test('57a: Buttons in a row are equally wide, no label is cut, and the tallest popup fits under 600px', async ({ sw, context, extensionId }) => {
+  await createWindow(sw, [URLS.EXAMPLE_A]);
+  await sw.evaluate(() => chrome.storage.local.set({ snoozedItems: [1, 2, 3].map((n) => createSnoozeRecord({
+    type: 'tab', tabs: [{ url: `https://example.com/${n}`, title: `Example ${n}`, index: 0 }],
+    windowId: 1, wakeAt: Date.now() + n * 3600e3, preset: 'custom',
+  })) }));
+  const popup = await openPopup(context, extensionId);
+  await expect(popup.locator('.snoozed-item')).toHaveCount(3);
+  await expect(popup.locator('#sortAllWindows')).toBeEnabled();
+  const layout = await popup.evaluate(() => {
+    // Every badge and row shows, whatever this Chrome or window can do.
+    document.getElementById('splitViewRow').hidden = false;
+    document.querySelectorAll('.btn, .chip').forEach((b) => { b.disabled = false; });
+    refreshHotkeys();
+    return {
+      height: document.body.getBoundingClientRect().height,
+      uneven: [...document.querySelectorAll('.grid2, .grid3')].filter((g) => g.checkVisibility())
+        .filter((g) => {
+          const widths = [...g.children].map((c) => c.getBoundingClientRect().width);
+          return Math.max(...widths) - Math.min(...widths) > 0.5;
+        }).length,
+      cut: [...document.querySelectorAll('.btn')].filter((b) => b.checkVisibility() &&
+        (b.scrollWidth > b.clientWidth || b.offsetHeight > 32)).map((b) => b.id),
+    };
+  });
+  expect(layout.uneven).toBe(0);
+  expect(layout.cut).toEqual([]);
+  expect(layout.height).toBeLessThan(600);
   await popup.close();
 });
 
-test('58: Multiple windows shows all buttons (both toggle states)', async ({ sw, context, extensionId }) => {
-  // Create a second window so multi-window buttons become visible
+test('58: Multiple windows: every button is there (both toggle states)', async ({ sw, context, extensionId }) => {
   await createWindow(sw, [URLS.EXAMPLE_A]);
   await sleep(300);
 
@@ -144,7 +175,7 @@ test('59: All buttons have correct IDs (single action set)', async ({ sw, contex
   await popup.close();
 });
 
-test('59a: Organize with AI is a plain action, with no AI settings cog or model line', async ({ context, extensionId }) => {
+test('59a: AI organize is a plain action, with no AI settings cog or model line', async ({ context, extensionId }) => {
   const popup = await openPopup(context, extensionId);
 
   // The model and key live on the organize page and in Settings.
