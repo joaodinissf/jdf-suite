@@ -12,11 +12,11 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 
 // A representative slice of the real redesigned popup DOM. There are no longer
 // separate mode panels: a single action set is always visible and the header
-// Groups/Flat segmented toggle only flips a boolean. `singleWindow` hides the
-// multi-window section (as updateUIForWindowCount does); `groupDisabled`
+// Groups/Flat segmented toggle only flips a boolean. `singleWindow` disables
+// the buttons that need more than one (as updateUIForWindowCount does); `groupDisabled`
 // disables the snooze Group unit.
 function buildPopupDom({ respectGroups = true, singleWindow = false, groupDisabled = false, splitView = false } = {}) {
-  const mw = singleWindow ? ' style="display: none;"' : '';
+  const mw = singleWindow ? ' disabled' : '';
   return `
     <div class="p-pad">
       <div class="p-head">
@@ -43,12 +43,12 @@ function buildPopupDom({ respectGroups = true, singleWindow = false, groupDisabl
         <button id="aiOrganize" class="btn" data-action="aiGroupTabs">Organize with AI</button>
       </div>
 
-      <div class="grp multi-window-section"${mw}>
+      <div class="grp">
         <div class="grid2">
-          <button id="sortAllWindows" class="btn" data-action="sortAllWindows">Sort all windows</button>
-          <button id="moveAllToSingleWindow" class="btn" data-action="moveAllToSingleWindow">Merge windows</button>
-          <button id="removeDuplicatesAllWindows" class="btn" data-action="removeDuplicatesAllWindows">Deduplicate per window</button>
-          <button id="removeDuplicatesGlobally" class="btn" data-action="removeDuplicatesGlobally">Deduplicate globally</button>
+          <button id="sortAllWindows" class="btn" data-action="sortAllWindows"${mw}>Sort all windows</button>
+          <button id="moveAllToSingleWindow" class="btn" data-action="moveAllToSingleWindow"${mw}>Merge windows</button>
+          <button id="removeDuplicatesAllWindows" class="btn" data-action="removeDuplicatesAllWindows"${mw}>Deduplicate per window</button>
+          <button id="removeDuplicatesGlobally" class="btn" data-action="removeDuplicatesGlobally"${mw}>Deduplicate globally</button>
         </div>
       </div>
 
@@ -200,14 +200,14 @@ describe('Popup keyboard shortcuts (redesigned DOM)', () => {
       expect(map.get('t')?.id).toBe('snoozeTab');
     });
 
-    test('ignores buttons hidden via inline display:none (multi-window)', () => {
+    test('with one window open, the buttons that need more have no key', () => {
       document.body.innerHTML = buildPopupDom({ singleWindow: true });
       const map = buildHotkeyMap();
       const boundIds = [...map.values()].map((el) => el.id);
       expect(boundIds).not.toContain('sortAllWindows');
       expect(boundIds).not.toContain('moveAllToSingleWindow');
       expect(boundIds).not.toContain('removeDuplicatesGlobally');
-      // Non-multi-window buttons stay bound.
+      // The others stay bound.
       expect(boundIds).toContain('sortCurrentWindow');
     });
 

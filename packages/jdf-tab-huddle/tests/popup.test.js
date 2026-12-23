@@ -305,6 +305,27 @@ describe('Popup Script', () => {
     });
   });
 
+  test('the popup pairs this window (left) with all windows (right), and says each scope to screen readers', () => {
+    const page = new window.DOMParser().parseFromString(
+      readFileSync(resolve(__dirname, '../src/popup.html'), 'utf8'), 'text/html');
+    const pairs = [
+      ['sortCurrentWindow', 'sortAllWindows'],
+      ['removeDuplicatesWindow', 'removeDuplicatesAllWindows'],
+      ['copyThisWindow', 'copyAllWindows'],
+    ];
+    const grid = page.getElementById('sortCurrentWindow').parentElement;
+    expect([...grid.children].map((b) => b.id)).toEqual(pairs.flat());
+    for (const [left, right] of pairs) {
+      const [l, r] = [page.getElementById(left), page.getElementById(right)];
+      expect(l.textContent).toBe(r.textContent);
+      for (const b of [l, r]) expect(b.getAttribute('aria-label')).toContain(b.textContent);
+      expect(l.getAttribute('aria-label')).toContain('this window');
+      expect(r.getAttribute('aria-label')).toContain('all windows');
+    }
+    expect([...page.querySelectorAll('[data-needs-windows]')].map((b) => b.id).sort()).toEqual(
+      ['moveAllToSingleWindow', 'removeDuplicatesAllWindows', 'removeDuplicatesGlobally', 'sortAllWindows']);
+  });
+
   test('the popup declares its language, like the other pages', () => {
     const html = readFileSync(resolve(__dirname, '../src/popup.html'), 'utf8');
     expect(html).toMatch(/<html lang="en">/);
@@ -358,6 +379,7 @@ describe('Popup Script', () => {
     beforeEach(() => {
       document.body.insertAdjacentHTML('beforeend', `
         <div class="multi-window-section" id="mwButtons"></div>
+        <button id="mergeStub" data-needs-windows>Merge windows</button>
         <button id="snoozeGroup">Group</button>
       `);
     });
@@ -396,9 +418,10 @@ describe('Popup Script', () => {
       expect(document.getElementById('statusAllWindows').textContent).toBe('3 tabs · 2 windows · 1 group');
       expect(document.getElementById('snoozeGroup').disabled).toBe(true);
       expect(document.getElementById('mwButtons').style.display).toBe('');
+      expect(document.getElementById('mergeStub').disabled).toBe(false);
     });
 
-    test('a single window hides the multi-window sections; a grouped active tab enables the Group button', async () => {
+    test('a single window hides the all-windows count and disables the buttons that need more; a grouped active tab enables the Group button', async () => {
       mockSnapshot({
         popupWindowId: 10,
         windows: [{ id: 10, tabs: [{ id: 1, active: true, groupId: 7 }] }],
@@ -408,6 +431,7 @@ describe('Popup Script', () => {
       await loadBrowserSnapshot();
 
       expect(document.getElementById('mwButtons').style.display).toBe('none');
+      expect(document.getElementById('mergeStub').disabled).toBe(true);
       expect(document.getElementById('snoozeGroup').disabled).toBe(false);
       expect(document.getElementById('statusThisWindow').textContent).toBe('1 tab · 1 group');
     });

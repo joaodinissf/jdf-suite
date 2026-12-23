@@ -2,9 +2,9 @@
 
 ## Overview
 
-- **Unit Tests**: 1071 tests across 22 Vitest files (mocked Chrome APIs)
-- **E2E Tests**: 144 tests across 21 Playwright spec files (real Chromium browser)
-- **Total**: 1215 tests
+- **Unit Tests**: 1072 tests across 22 Vitest files (mocked Chrome APIs)
+- **E2E Tests**: 145 tests across 21 Playwright spec files (real Chromium browser)
+- **Total**: 1217 tests
 
 ## Unit Tests (Vitest)
 
@@ -17,7 +17,7 @@
 | snooze.test.js | 96 | Snoozing and waking: records, custom times, window groups, alarms, failed reads, a wake cut short and done again by a new worker, the window a wake opens in; clicking a wake notification focuses its window and tab, and any other notification is only cleared |
 | snooze-ui.test.js | 45 | Snooze controls in the popup and the nap room, including the waking state and failed reads; keyboard focus after Wake, Discard, Undo and a re-render (popup and nap room), Undo with no time limit, the picker's focus and inert header |
 | nap-room.test.js | 27 | The nap room page: overdue tabs counted and dated, group rows, Wake now's name, the main landmark |
-| popup.test.js | 82 | Popup UI and message passing |
+| popup.test.js | 83 | Popup UI and message passing |
 | popup-feedback.test.js | 24 | Popup result and error messages; a running action's button is `aria-busy`; keyboard focus scrolls clear of a toast |
 | keyboard.test.js | 29 | Popup hotkeys, including K for Open links as tabs and I for Settings |
 | split-view.test.js | 64 | Split view compact, expand, Huddle up (the steps' order; the planned version against the steps on 300 random windows per mode with a fake tab strip, never falling back; a huddled window untouched; one new tab, one move; the fallback; the fewest moves) and repair; sort order (a loading tab by its pendingUrl) |
@@ -60,7 +60,7 @@ Real browser tests that load the extension into Chromium and verify end-to-end b
 | split-view-compact.spec.js | 3 | Compact then Expand; Huddle up (skips below Chrome 155) |
 | huddle-up.spec.js | 3 | Huddle up's planned version against the steps on random windows in real Chrome, Groups and Flat; a huddled window untouched, three new tabs three moves (skips below Chrome 155) |
 | split-view-repair.spec.js | 5 | Splits survive sort, merge and extract (skips below Chrome 155) |
-| popup-ui.spec.js | 9 | Mode switching, preference persistence, button visibility, no text below the compact 10.5px step but the key badges |
+| popup-ui.spec.js | 10 | Mode switching, preference persistence, buttons disabled with one window, even buttons, height under 600px, no text below the compact 10.5px step but the key badges |
 | keyboard.spec.js | 4 | Popup hotkeys |
 | open-links.spec.js | 8 | On the shipped manifest, started through Huddle's toolbar button (DevTools `Extensions.triggerAction`, with `--enable-unsafe-extension-debugging`): nothing opens until it is started; the hint; one plain drag opens 5 at once and ends it, so the next drag opens nothing; starting again re-arms it; over 25 links asks (answered through `page.on('dialog')`) and opens the first 25; Escape cancels; a reload ends it; a page's own events open nothing; `chrome://` is refused; no site access and no `windows` permission |
 | confirmation-dialog.spec.js | 5 | Window count display, confirm/cancel flow |

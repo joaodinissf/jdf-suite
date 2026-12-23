@@ -12,6 +12,12 @@
       box-sizing: border-box;
     }
 
+    /* The popup's quiet surface: controls are a soft fill with no outline. */
+    :root {
+      --fill: color-mix(in srgb, var(--tx) 7%, var(--bg));
+      --fill-hi: color-mix(in srgb, var(--tx) 13%, var(--bg));
+    }
+
     /* The [hidden] attribute must always win over author display rules
        (e.g. .grp / #snoozePickerPanel set display:flex, which otherwise
        defeats the UA [hidden]{display:none} and leaves collapsed panels
@@ -74,8 +80,8 @@
 
     .seg {
       display: inline-flex;
-      background: var(--comp);
-      border: 1px solid var(--bd-control);
+      background: var(--fill);
+      border: 1px solid transparent;
       border-radius: 8px;
       padding: 2px;
       flex: 0 0 auto;
@@ -103,8 +109,8 @@
       box-shadow: 0 1px 2px rgba(0, 0, 0, .35);
     }
 
-    /* Sections are tab groups: a Chrome-style group chip and its group line
-       (see huddle-theme.css). */
+    /* Section headings: plain text with a dot in the section's group colour
+       (the other pages use the full chip and line of huddle-theme.css). */
     .section-head {
       display: flex;
       align-items: center;
@@ -115,6 +121,21 @@
 
     h3.group-chip {
       margin: 0;
+    }
+
+    .group-chip {
+      padding: 0;
+      font-size: 11px;
+      background: none;
+      color: var(--tx);
+    }
+
+    .group-chip::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--chip);
     }
 
     /* Drawn icons (settings, open the nap room), in the text colour. */
@@ -128,7 +149,7 @@
       font: 700 10.5px/1.4 var(--mono);
       padding: 0 5px;
       border-radius: 99px;
-      background: rgba(0, 0, 0, .14);
+      background: var(--fill-hi);
       color: inherit;
     }
 
@@ -137,16 +158,21 @@
       flex-direction: column;
     }
 
+    /* Equal columns whatever the labels (minmax: a long one can't widen its own). */
     .grid2 {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 6px;
     }
 
     .grid3 {
       display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 6px;
+    }
+
+    .next-row {
+      margin-top: 6px;
     }
 
     button {
@@ -162,12 +188,13 @@
       font-size: 11.5px;
       font-weight: 550;
       color: var(--tx);
-      background: var(--comp);
-      border: 1px solid var(--bd-control);
-      border-radius: 7px;
+      background: var(--fill);
+      /* Transparent, not absent: forced-colors mode draws it. */
+      border: 1px solid transparent;
+      border-radius: 8px;
       padding: 6px 8px;
       cursor: pointer;
-      transition: background .12s, border-color .12s, transform .06s;
+      transition: background .12s, transform .06s;
       /* A label that no longer fits (WCAG 1.4.12 text spacing) wraps onto a
          second line instead of pushing its key badge out of the button. */
       overflow: hidden;
@@ -175,8 +202,7 @@
 
     /* :where keeps these at .btn:hover weight. */
     .btn:hover:where(:not(:disabled)) {
-      background: var(--comp-hi);
-      border-color: var(--bd-control-hi);
+      background: var(--fill-hi);
     }
 
     .btn:active:where(:not(:disabled)) {
@@ -225,6 +251,23 @@
       margin-left: 3px;
     }
 
+    /* On the filled buttons a key is a plain letter. */
+    .btn .hotkey-hint,
+    .chip .hotkey-hint,
+    .preset .hotkey-hint,
+    .custom-row .hotkey-hint {
+      padding: 0;
+      font-size: 9.5px;
+      vertical-align: baseline;
+      background: none;
+      color: var(--tx-dim);
+    }
+
+    /* Keys line up on the right edge, so a column of them reads at a glance. */
+    .btn .hotkey-hint {
+      margin-left: auto;
+    }
+
     /* Badges on the accent fill follow the fill's ink. */
     .seg button[aria-pressed="true"] .hotkey-hint {
       background: rgba(0, 0, 0, .16);
@@ -254,21 +297,20 @@
       justify-content: center;
       gap: 4px;
       padding: 6px 4px;
-      background: var(--comp);
-      border: 1px solid var(--bd-control);
-      border-radius: 7px;
+      background: var(--fill);
+      border: 1px solid transparent;
+      border-radius: 8px;
       cursor: pointer;
       color: var(--tx);
       font-family: var(--ui);
       font-size: 10.5px;
       font-weight: 550;
-      transition: background .12s, border-color .12s;
+      transition: background .12s;
     }
 
     /* :where keeps this below .chip.selected, so a selected chip keeps its look. */
     .chip:hover:where(:not(:disabled)) {
-      background: var(--comp-hi);
-      border-color: var(--bd-control-hi);
+      background: var(--fill-hi);
     }
 
     .chip.selected {
@@ -311,9 +353,9 @@
       font-size: 10.5px;
       font-weight: 600;
       color: var(--tx);
-      background: transparent;
-      border: 1px solid var(--bd-control);
-      border-radius: 6px;
+      background: var(--fill);
+      border: 1px solid transparent;
+      border-radius: 8px;
       padding: 6px 4px;
       cursor: pointer;
       white-space: nowrap;
@@ -359,9 +401,9 @@
       padding: 6px 9px;
       font-size: 10.5px;
       font-weight: 600;
-      border-radius: 6px;
-      border: 1px solid var(--bd-control);
-      background: var(--comp);
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: var(--fill);
       color: var(--tx);
       cursor: pointer;
       white-space: nowrap;
@@ -423,9 +465,8 @@
     }
 
     .sleep-wrap {
-      border: 1px solid var(--bd);
       border-radius: 9px;
-      background: var(--panel);
+      background: color-mix(in srgb, var(--tx) 5%, var(--bg));
       overflow: hidden;
     }
 
@@ -732,44 +773,62 @@
     </div>
 
 
+    <!-- The same action in both columns: this window on the left, all windows on
+         the right. A button marked data-needs-windows is disabled while only
+         one window is open. The columns say the scope, so each label repeats
+         it for screen readers. -->
     <div class="grp">
-      <h3 class="section-head" data-group="blue"><span class="group-chip">This window</span><span class="group-line"></span></h3>
       <div class="grid2">
-        <button id="sortCurrentWindow" class="btn" data-action="sortCurrentWindow"
-          title="Sort tabs alphabetically by URL">Sort</button>
-        <button id="removeDuplicatesWindow" class="btn" data-action="removeDuplicatesWindow"
-          title="Remove duplicate tabs in this window">Deduplicate</button>
-        <button id="flattenWindow" class="btn" data-action="flattenWindow"
-          title="Ungroup all tabs in this window">Ungroup</button>
-        <button id="aiOrganize" class="btn" data-action="aiGroupTabs">Organize with AI</button>
+        <h3 class="section-head" data-group="blue"><span class="group-chip">This window</span></h3>
+        <h3 class="section-head" data-group="purple"><span class="group-chip">All windows</span></h3>
       </div>
-      <!-- Shown only where Chrome can create Split Views (Chrome 155+). -->
-      <div id="splitViewRow" class="grid3" style="margin-top: 6px" hidden>
-        <button id="compactWindow" class="btn" data-action="compactWindow"
-          title="Pair adjacent tabs into Split Views">Compact</button>
-        <button id="expandWindow" class="btn" data-action="expandWindow"
-          title="Separate every Split View in this window">Expand</button>
-        <button id="huddleUpWindow" class="btn" data-action="huddleUpWindow"
-          title="Expand Split Views, remove duplicates, sort, and pair the tabs again">Huddle up</button>
+      <div class="grid2">
+        <button id="sortCurrentWindow" class="btn" data-action="sortCurrentWindow" aria-label="Sort this window"
+          title="Sort tabs alphabetically by URL">Sort</button>
+        <button id="sortAllWindows" class="btn" data-action="sortAllWindows" data-needs-windows aria-label="Sort all windows"
+          title="Sort tabs in every window alphabetically by URL">Sort</button>
+        <button id="removeDuplicatesWindow" class="btn" data-action="removeDuplicatesWindow" aria-label="Deduplicate this window"
+          title="Remove duplicate tabs in this window">Deduplicate</button>
+        <button id="removeDuplicatesAllWindows" class="btn" data-action="removeDuplicatesAllWindows" data-needs-windows aria-label="Deduplicate all windows, each on its own"
+          title="Remove duplicates within each window separately">Deduplicate</button>
+        <button id="copyThisWindow" class="btn" data-action="copyThisWindow" aria-label="Copy links in this window"
+          title="Copy all tab URLs in this window to the clipboard">Copy links</button>
+        <button id="copyAllWindows" class="btn" data-action="copyAllWindows" aria-label="Copy links in all windows"
+          title="Copy all tab URLs across every window to the clipboard">Copy links</button>
       </div>
     </div>
 
     <div class="grp">
-      <h3 class="section-head" data-group="green"><span class="group-chip">Extract &amp; copy</span><span class="group-line"></span></h3>
-      <div class="grid2">
+      <h3 class="section-head" data-group="green"><span class="group-chip">Arrange</span></h3>
+      <div class="grid3">
+        <button id="aiOrganize" class="btn mini" data-action="aiGroupTabs"
+          title="Suggest tab groups for this window with AI">AI organize</button>
+        <button id="flattenWindow" class="btn mini" data-action="flattenWindow"
+          title="Ungroup all tabs in this window">Ungroup</button>
+        <button id="removeDuplicatesGlobally" class="btn mini" data-action="removeDuplicatesGlobally" data-needs-windows
+          title="Remove duplicates across all windows">Dedupe across</button>
+      </div>
+      <!-- Shown only where Chrome can create Split Views (Chrome 155+). -->
+      <div id="splitViewRow" class="grid3 next-row" hidden>
+        <button id="compactWindow" class="btn mini" data-action="compactWindow"
+          title="Pair adjacent tabs into Split Views">Compact</button>
+        <button id="expandWindow" class="btn mini" data-action="expandWindow"
+          title="Separate every Split View in this window">Expand</button>
+        <button id="huddleUpWindow" class="btn mini" data-action="huddleUpWindow"
+          title="Expand Split Views, remove duplicates, sort, and pair the tabs again">Huddle up</button>
+      </div>
+      <div class="grid3 next-row">
         <button id="extractDomain" class="btn mini" data-action="extractDomain"
           title="Move all tabs of the current domain into a new window">Extract domain</button>
         <button id="extractAllDomains" class="btn mini" data-action="extractAllDomains"
           title="Split tabs into one window per domain">Split domains</button>
-        <button id="copyThisWindow" class="btn mini" data-action="copyThisWindow"
-          title="Copy all tab URLs in this window to the clipboard">Copy this window</button>
-        <button id="copyAllWindows" class="btn mini" data-action="copyAllWindows"
-          title="Copy all tab URLs across every window to the clipboard">Copy all windows</button>
+        <button id="moveAllToSingleWindow" class="btn mini" data-action="moveAllToSingleWindow" data-needs-windows
+          title="Move all tabs from every window into the current window">Merge windows</button>
       </div>
     </div>
 
     <div class="grp" id="snoozeSection">
-      <h3 class="section-head" data-group="yellow"><span class="group-chip">Snooze</span><span class="group-line"></span></h3>
+      <h3 class="section-head" data-group="yellow"><span class="group-chip">Snooze</span></h3>
       <div class="snooze-targets">
         <button id="snoozeTab" class="chip" aria-expanded="false" aria-controls="snoozePickerPanel" data-action="openSnoozePicker" data-unit="tab"
           title="Snooze the active tab">Tab</button>
@@ -797,23 +856,9 @@
       </div>
     </div>
 
-    <div class="grp multi-window-section">
-      <h3 class="section-head" data-group="purple"><span class="group-chip">All windows</span><span class="group-line"></span></h3>
-      <div class="grid2">
-        <button id="sortAllWindows" class="btn" data-action="sortAllWindows"
-          title="Sort tabs in every window alphabetically by URL">Sort all windows</button>
-        <button id="moveAllToSingleWindow" class="btn" data-action="moveAllToSingleWindow"
-          title="Move all tabs from every window into the current window">Merge windows</button>
-        <button id="removeDuplicatesAllWindows" class="btn" data-action="removeDuplicatesAllWindows"
-          title="Remove duplicates within each window separately">Deduplicate per window</button>
-        <button id="removeDuplicatesGlobally" class="btn" data-action="removeDuplicatesGlobally"
-          title="Remove duplicates across all windows">Deduplicate globally</button>
-      </div>
-    </div>
-
     <div class="grp" id="sleepingSection" hidden>
       <div class="section-head" data-group="yellow">
-        <h3 class="group-chip">Sleeping <span id="sleepingCount" class="count-pill">0</span></h3><span class="group-line"></span>
+        <h3 class="group-chip">Sleeping <span id="sleepingCount" class="count-pill">0</span></h3>
         <button id="expandSleeping" class="expand-link" data-action="openNapRoom"
           title="Open the full sleeping list in its own tab">Nap room <svg class="ico" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6.5 3.5h6v6M12.5 3.5l-8 8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>

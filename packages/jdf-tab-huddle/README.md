@@ -14,30 +14,27 @@ Every action works in one of two modes, chosen at the top of the popup:
 - **Groups** (the default) keeps your Chrome tab groups: grouped tabs move and sort together, and groups keep their title and colour.
 - **Flat** treats every tab on its own and ignores groups, for a complete reorganization.
 
-**This window**
-- **Sort**: sort the window's tabs by URL.
-- **Deduplicate**: close duplicate tabs in the window. In Groups mode the same page in two different groups is kept; duplicates inside one group are closed.
+**This window** (left) and **All windows** (right): the same action side by side
+- **Sort**: sort the window's tabs by URL, or the tabs in every window, each on its own.
+- **Deduplicate**: close duplicate tabs in the window, or within each window separately. In Groups mode the same page in two different groups is kept; duplicates inside one group are closed.
+- **Copy links**: copy the window's tab URLs to the clipboard, or every window's, with a blank line between tab groups in Groups mode.
+
+**Arrange**
+- **AI organize**: suggest tab groups for the window (see [Organize with AI](#ai-suggestions-for-grouping-optional)).
 - **Ungroup**: remove every tab group in the window.
+- **Dedupe across**: remove duplicates across every window. With Huddle allowed in Incognito, regular and incognito windows are deduplicated separately: a page open in both keeps both.
 - **Compact** and **Expand** (Chrome 155+): pair neighbouring tabs into Split Views, (1,2), (3,4), …, without moving any tab, and separate them again. Pinned tabs are never paired. Chrome only splits two adjacent tabs in the same group, so pairing restarts at every group boundary and at every tab already in a split; an odd tab left at the end of a run stays as it is. Expand separates every Split View in the window, including ones you made yourself.
 - **Huddle up** (**H**, Chrome 155+): Expand, Deduplicate and Compact in one go. Every Split View in the window is separated, duplicates close, the tabs are sorted, and neighbours are paired again from scratch. It follows Groups or Flat like Deduplicate. It ends exactly as those three would, but changes only what differs: it works out the result first, then closes the duplicates, moves only the tabs that are out of order, and leaves pairs that are already right, so running it on a window that's already huddled changes nothing, and a few new tabs cost a few moves.
 - Compact, Expand and Huddle up appear only where Chrome can create Split Views.
-
-**Extract & copy**
 - **Extract domain**: move every tab of the current tab's domain, from any window, into a new window.
 - **Split domains**: move each domain with 2 or more tabs into its own window, and the single-tab domains into one more. Above 5 new windows it asks first, and the dialog stays open to show what the split did or why it couldn't. When there is no dialog, a split that left tabs behind or failed says so in a notification.
-- **Copy this window** / **Copy all windows**: copy the tab URLs to the clipboard, with a blank line between tab groups in Groups mode.
-
-**All windows**
-- **Sort all windows**: sort the tabs in every window by URL.
 - **Merge windows**: move every tab into the current window.
-- **Deduplicate per window**: remove duplicates within each window separately.
-- **Deduplicate globally**: remove duplicates across every window. With Huddle allowed in Incognito, regular and incognito windows are deduplicated separately: a page open in both keeps both.
 
 **What Huddle never tramples**
 - Pinned tabs are never moved or closed, and Compact and Huddle up never pair them into Split Views.
 - Split Views: sorting keeps a pair together, positioned by its left tab, and deduplicating keeps the Split View copy of a duplicated page. Chrome dissolves a split whenever one of its tabs moves, so on Chrome 155+ Huddle records the pairs before sorting, deduplicating, organizing with AI, extracting, splitting domains or merging windows, and splits them again afterwards, when both tabs are still open, adjacent, and share window, pinned state and group. Huddle never moves tabs to make that possible. On older Chrome pairs are kept adjacent but not re-split.
 - Special pages (`chrome://`, `file:`, `data:` and others) are handled like any other tab.
-- The All windows section hides when only one window is open.
+- With only one window open, the buttons that need more than one are greyed out rather than hidden, so no button moves.
 
 ### Snooze tabs for later
 
